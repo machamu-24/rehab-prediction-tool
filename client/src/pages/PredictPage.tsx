@@ -169,6 +169,7 @@ const knownPatientFieldKeys = new Set(
   PATIENT_FIELDS.flatMap(section => section.fields.map(field => field.key))
 );
 const caseHeaderFields = new Set(["age", "sex"]);
+const predictionToastOptions = { position: "bottom-right" } as const;
 
 function missingInputKey(key: string) {
   return ONSET_DAY_ALIASES.some(alias => alias === key)
@@ -928,9 +929,9 @@ export default function PredictPage() {
       utils.history.list.invalidate();
       utils.history.exportCsv.invalidate();
       setScrollRequest({ kind: "summary" });
-      toast.success("文献照合が完了し、履歴に保存しました");
+      toast.success("文献照合が完了し、履歴に保存しました", predictionToastOptions);
     },
-    onError: e => toast.error(`文献照合エラー: ${e.message}`),
+    onError: e => toast.error(`文献照合エラー: ${e.message}`, predictionToastOptions),
   });
 
   const previewMutation = trpc.predict.preview.useMutation({
@@ -940,9 +941,9 @@ export default function PredictPage() {
       setEvaluatedInputKey(context?.inputKey ?? "");
       setSavedPredictionId(null);
       setScrollRequest({ kind: "summary" });
-      toast.success("保存せずに照合しました");
+      toast.success("保存せずに照合しました", predictionToastOptions);
     },
-    onError: e => toast.error(`文献照合エラー: ${e.message}`),
+    onError: e => toast.error(`文献照合エラー: ${e.message}`, predictionToastOptions),
   });
   const isEvaluating = predictMutation.isPending || previewMutation.isPending || Boolean(reuseRequest && (requestedHistory.isFetching || outcomesLoading));
 
@@ -1081,7 +1082,7 @@ export default function PredictPage() {
 
   const handlePredict = (save: boolean) => {
     if (!selectedOutcomeId) {
-      toast.warning("アウトカムを選択してください");
+      toast.warning("アウトカムを選択してください", predictionToastOptions);
       return;
     }
     const numericInputs: PatientInputs = {};
@@ -1106,7 +1107,8 @@ export default function PredictPage() {
     if (!validation.success) {
       const issue = validation.error.issues[0];
       toast.error(
-        `${savedFieldName(missingInputKey(issue.path.join(".")))}: ${issue.message}`
+        `${savedFieldName(missingInputKey(issue.path.join(".")))}: ${issue.message}`,
+        predictionToastOptions
       );
       return;
     }
@@ -1116,14 +1118,14 @@ export default function PredictPage() {
       assessmentPhase,
     });
     if (!meta.success) {
-      toast.error(meta.error.issues[0].message);
+      toast.error(meta.error.issues[0].message, predictionToastOptions);
       return;
     }
     const time = timeQuerySchema.safeParse(
       predictionTimeContext(availableRules, validation.data, timeContext)
     );
     if (!time.success) {
-      toast.error(time.error.issues[0].message);
+      toast.error(time.error.issues[0].message, predictionToastOptions);
       return;
     }
     const payload = {
