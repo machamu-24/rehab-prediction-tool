@@ -149,6 +149,7 @@ type PatientInputs = Record<string, string | number | boolean | undefined>;
 
 import {
   PATIENT_FIELDS,
+  BASIC_PATIENT_SECTION,
   ONSET_DAY_FIELD,
   ONSET_DAY_ALIASES,
   getRequiredPatientFields,
@@ -1408,7 +1409,7 @@ export default function PredictPage() {
                 section={section}
                 inputs={phaseInputs}
                 requiredFields={requiredFields}
-                open={sectionOpen[key]}
+                open={sectionOpen[key] ?? (section.section === BASIC_PATIENT_SECTION)}
                 onOpenChange={open => setSectionOpen(previous => ({ ...previous, [key]: open }))}
               >
                 {requiredPhase && (

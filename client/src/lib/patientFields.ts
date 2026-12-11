@@ -21,9 +21,10 @@ export type SectionDef = {
 
 export const ONSET_DAY_FIELD = "days_since_onset";
 export const ONSET_DAY_ALIASES = ["days_post_stroke"] as const;
+export const BASIC_PATIENT_SECTION = "基本情報";
 
 export const PATIENT_FIELDS: SectionDef[] = [
-  { section: "基本情報", fields: [
+  { section: BASIC_PATIENT_SECTION, fields: [
     { key: "age",              label: "年齢",         type: "number", unit: "歳",  placeholder: "例: 72" },
     { key: "sex",              label: "性別",         type: "select", options: ["男性", "女性"] },
     { key: "days_since_onset", label: "評価時点の発症後日数",   type: "number", unit: "日",  placeholder: "例: 14" },

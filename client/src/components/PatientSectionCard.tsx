@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { SectionDef } from "@/lib/patientFields";
 import {
   Collapsible,
@@ -18,7 +18,7 @@ export function PatientSectionCard({
   section: SectionDef;
   inputs: Record<string, unknown>;
   requiredFields: ReadonlySet<string>;
-  open?: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
@@ -30,13 +30,9 @@ export function PatientSectionCard({
     const value = inputs[key];
     return value != null && (typeof value !== "string" || value.trim() !== "");
   }).length;
-  const [initialOpen] = useState(
-    () => required.length > 0 && filled < fields.length
-  );
-
   return (
     <Collapsible
-      open={open ?? initialOpen}
+      open={open}
       onOpenChange={onOpenChange}
       className="rounded-lg border bg-card"
     >
