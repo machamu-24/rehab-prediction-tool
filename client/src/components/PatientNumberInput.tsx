@@ -4,6 +4,7 @@ import {
   getPatientScoreRange,
 } from "@shared/patientScoreRanges";
 import { Input } from "./ui/input";
+import { cn } from "@/lib/utils";
 
 export function PatientNumberInput({
   fieldKey,
@@ -11,6 +12,7 @@ export function PatientNumberInput({
   describedBy,
   value,
   onValueChange,
+  className,
   readOnly = false,
   disabled = false,
 }: {
@@ -19,6 +21,7 @@ export function PatientNumberInput({
   describedBy?: string;
   value: string | number | undefined;
   onValueChange: (value: string) => void;
+  className?: string;
   readOnly?: boolean;
   disabled?: boolean;
 }) {
@@ -32,7 +35,7 @@ export function PatientNumberInput({
       inputMode={range ? "numeric" : undefined}
       pattern={range ? "[0-9]*" : undefined}
       title={range ? `${range.min}〜${range.max}の整数` : undefined}
-      className="h-8 text-sm"
+      className={cn("h-8 text-sm", className)}
       placeholder={
         placeholder ?? (range ? `${range.min}〜${range.max}` : undefined)
       }

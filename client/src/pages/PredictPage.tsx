@@ -74,7 +74,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { CaseSnapshot } from "@/components/CaseSnapshot";
 import { PatientSectionCard } from "@/components/PatientSectionCard";
 import { LiteratureResultDisclosure } from "@/components/LiteratureResultDisclosure";
 
@@ -169,6 +168,7 @@ type ScrollRequest = { kind: "summary" } | { kind: "input"; fields: Set<string> 
 const knownPatientFieldKeys = new Set(
   PATIENT_FIELDS.flatMap(section => section.fields.map(field => field.key))
 );
+const caseHeaderFields = new Set(["age", "sex"]);
 
 function missingInputKey(key: string) {
   return ONSET_DAY_ALIASES.some(alias => alias === key)
@@ -803,16 +803,21 @@ export default function PredictPage() {
     [availableRules, timeContext.kind]
   );
   const displayedFields = new Set([
-    "age",
-    "sex",
     ...requiredFields,
     ...(reuseContext ? Object.keys(enteredInputs) : []),
   ]);
   const inputJump = result && scrollRequest?.kind === "input" ? scrollRequest : null;
   const phaseInputs = getInputsForAssessmentPhase(inputs, assessmentPhase);
+  const inputHighlight = (key: string) => cn(
+    "rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+    inputJump?.fields.has(key) && "bg-amber-50 outline-2 outline-dashed outline-amber-700 dark:bg-amber-950 dark:outline-amber-400"
+  );
 
   const getInputSections = (fields: ReadonlySet<string>) => {
-    const sections = getVisiblePatientSections(fields, showAllFields);
+    const sections = getVisiblePatientSections(fields, showAllFields).map(section => ({
+      ...section,
+      fields: section.fields.filter(field => !caseHeaderFields.has(field.key)),
+    })).filter(section => section.fields.length > 0);
     const additionalFields: FieldDef[] = Array.from(fields)
       .filter(key => !knownPatientFieldKeys.has(key) && commonPatientInputField(key) === key)
       .map(key => {
@@ -1178,7 +1183,7 @@ export default function PredictPage() {
       </header>
 
       <section aria-label="症例の基本情報" className="rounded-lg border bg-card">
-        <div className="grid gap-3 p-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+        <div className="grid gap-3 p-3 @min-[21rem]:grid-cols-2 @min-[40rem]:grid-cols-3 @min-[57rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_6rem_minmax(8rem,1fr)_minmax(7rem,1fr)]">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="prediction-outcome">アウトカム</Label>
             <Select
@@ -1216,6 +1221,36 @@ export default function PredictPage() {
               maxLength={64}
             />
           </div>
+          <div id="patient-field-age" tabIndex={-1} aria-labelledby="patient-label-age" className={cn("min-w-0 space-y-1", inputHighlight("age"))}>
+            <Label id="patient-label-age" htmlFor="patient-age">年齢</Label>
+            <div className="flex items-center gap-1.5">
+              <PatientNumberInput
+                fieldKey="age"
+                className="h-9"
+                placeholder={savedFieldDefinitions.get("age")?.placeholder}
+                value={inputs.age as string | number | undefined}
+                onValueChange={value => handleInputChange("age", value)}
+              />
+              <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">歳</span>
+            </div>
+          </div>
+          <div id="patient-field-sex" tabIndex={-1} aria-labelledby="patient-label-sex" className={cn("min-w-0 space-y-1", inputHighlight("sex"))}>
+            <Label id="patient-label-sex" htmlFor="patient-sex">性別</Label>
+            <Select
+              value={(inputs.sex as string) ?? ""}
+              onValueChange={value => handleInputChange("sex", value === "unassessed" ? undefined : value)}
+            >
+              <SelectTrigger id="patient-sex" className="w-full">
+                <SelectValue placeholder="未入力" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unassessed">未入力</SelectItem>
+                {savedFieldDefinitions.get("sex")?.options?.map(option => (
+                  <SelectItem key={option} value={option}>{option}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="min-w-0 space-y-1">
             <Label htmlFor="assessed-on">評価日</Label>
             <Input
@@ -1249,7 +1284,13 @@ export default function PredictPage() {
           <p className="px-3 pb-3 text-xs text-muted-foreground">{selectedOutcome.description}</p>
         )}
         <div className="flex flex-wrap items-center gap-3 border-t px-3 py-2.5">
-          <CaseSnapshot inputs={phaseInputs} />
+          {result && (
+            <p className="text-xs text-muted-foreground">
+              {savedPredictionId
+                ? `履歴 #${savedPredictionId} に保存済み`
+                : "プレビュー：この結果は履歴に保存されていません"}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 @min-[52rem]:ml-auto">
             <Button
               type="button"
@@ -1281,9 +1322,31 @@ export default function PredictPage() {
         </div>
       </section>
 
+      {resultIsStale && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+        >
+          入力が変更されています。以下は変更前の結果です。再度、文献照合を実行してください。
+        </div>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-4 @min-[58rem]:grid-cols-[clamp(20rem,28%,22rem)_minmax(0,1fr)]">
         {/* ---- 左カラム: 入力フォーム ---- */}
         <div className="min-w-0 space-y-4">
+          {!isDemoMode && (
+            <div className="space-y-3 rounded-lg border bg-card p-3">
+              {!usesKoyamaTimeAxis(availableRules) && (
+                <TimeQueryEditor
+                  value={timeContext}
+                  onChange={handleTimeContextChange}
+                />
+              )}
+              {hasKoyamaTimeAxis(availableRules) && (
+                <KoyamaTimeSummary inputs={inputs} />
+              )}
+            </div>
+          )}
           <SavedAssessmentPicker open={pickerOpen} onOpenChange={setPickerOpen} disabled={isEvaluating || outcomesLoading} caseId={caseId} onLoad={(record, mode) => {
             try { loadSavedAssessment(record, mode); } catch (error) { toast.error(error instanceof Error ? error.message : "入力を読み込めませんでした"); }
           }} />
@@ -1305,19 +1368,6 @@ export default function PredictPage() {
               </details>
             </CardContent>
           </Card>}
-          {!isDemoMode && (
-            <div className="space-y-3 rounded-lg border bg-card p-3">
-              {!usesKoyamaTimeAxis(availableRules) && (
-                <TimeQueryEditor
-                  value={timeContext}
-                  onChange={handleTimeContextChange}
-                />
-              )}
-              {hasKoyamaTimeAxis(availableRules) && (
-                <KoyamaTimeSummary inputs={inputs} />
-              )}
-            </div>
-          )}
           <details className="rounded-lg border bg-card px-3 py-2.5 text-sm">
             <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
               評価項目の表示設定
@@ -1386,10 +1436,7 @@ export default function PredictPage() {
                     id={`patient-field-${field.key}`}
                     tabIndex={-1}
                     aria-labelledby={`patient-label-${field.key}`}
-                    className={cn(
-                      "space-y-1.5 rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-                      inputJump?.fields.has(field.key) && "bg-amber-50 outline-2 outline-dashed outline-amber-700 dark:bg-amber-950 dark:outline-amber-400"
-                    )}
+                    className={cn("space-y-1.5", inputHighlight(field.key))}
                   >
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <Label
@@ -1537,19 +1584,6 @@ export default function PredictPage() {
             </Card>
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">
-                {savedPredictionId
-                  ? `履歴 #${savedPredictionId} に保存済み`
-                  : "プレビュー：この結果は履歴に保存されていません"}
-              </p>
-              {resultIsStale && (
-                <div
-                  role="status"
-                  className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-                >
-                  入力が変更されています。以下は変更前の結果です。再度、文献照合を実行してください。
-                </div>
-              )}
               <LiteratureResults
                 results={result.results}
                 outcomeName={selectedOutcome?.name}
