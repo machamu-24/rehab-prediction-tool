@@ -74,6 +74,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { CaseSnapshot } from "@/components/CaseSnapshot";
 import { PatientSectionCard } from "@/components/PatientSectionCard";
 import { LiteratureResultDisclosure } from "@/components/LiteratureResultDisclosure";
 
@@ -313,7 +314,7 @@ export function LiteratureSummary({
   ).length;
 
   return (
-    <div id="literature-summary" className="scroll-mt-20 space-y-4">
+    <div id="literature-summary" className="scroll-mt-44 space-y-4 md:scroll-mt-28 xl:scroll-mt-24">
       {(classificationResults.length > 0 || results.length === 0) && (
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
@@ -621,7 +622,7 @@ export function LiteratureResults({
     const numericResults = results.filter(isContinuousResult);
     return (
       <div className="space-y-4">
-        <div id="literature-summary" className="scroll-mt-20 space-y-4">
+        <div id="literature-summary" className="scroll-mt-44 space-y-4 md:scroll-mt-28 xl:scroll-mt-24">
           {numericResults.length > 0 && <NumericPredictionResults results={numericResults} renderMissingInputAction={renderMissingInputAction} />}
           {classificationResults.length > 0 && (
             <Card className="border-slate-200">
@@ -734,28 +735,6 @@ export function LiteratureResults({
   );
 }
 
-function CaseSnapshot({ inputs }: { inputs: PatientInputs }) {
-  const values = [
-    { label: "年齢", value: inputs.age, unit: "歳" },
-    { label: "性別", value: inputs.sex },
-    { label: "評価時点の発症後日数", value: inputs[ONSET_DAY_FIELD], unit: "日" },
-    { label: "BBS", value: inputs.bbs_score, unit: "点" },
-    { label: "FIM合計", value: inputs.fim_total, unit: "点" },
-  ].filter(({ value }) => typeof value === "number" || (typeof value === "string" && value.trim() !== ""));
-  if (values.length === 0) return null;
-
-  return (
-    <dl aria-label="入力済みの主な評価値" className="flex flex-wrap gap-x-4 gap-y-2">
-      {values.map(({ label, value, unit }) => (
-        <div key={label}>
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-sm font-semibold tabular-nums">{value}{unit}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export default function PredictPage() {
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -824,6 +803,8 @@ export default function PredictPage() {
     [availableRules, timeContext.kind]
   );
   const displayedFields = new Set([
+    "age",
+    "sex",
     ...requiredFields,
     ...(reuseContext ? Object.keys(enteredInputs) : []),
   ]);
@@ -1153,18 +1134,48 @@ export default function PredictPage() {
 
   return (
     <div className="@container max-w-7xl mx-auto space-y-6">
-      {/* ページヘッダー */}
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-          <Activity className="h-5 w-5 text-primary-foreground" />
+      <header className="sticky top-14 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background py-2 md:top-0">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary">
+            <Activity aria-hidden="true" className="size-5 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-foreground">文献照合</h1>
+            <p className="hidden text-xs text-muted-foreground @min-[58rem]:block">
+              患者情報を入力し、登録済みの文献ルールと照合します
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold text-foreground">文献照合</h1>
-          <p className="text-sm text-muted-foreground">
-            患者情報を入力し、登録済みの文献ルールと照合します
-          </p>
+        <div role="group" aria-label="文献照合の操作" className="ml-auto flex flex-wrap justify-end gap-2">
+          <Button
+            onClick={() => handlePredict(true)}
+            disabled={
+              isEvaluating ||
+              !selectedOutcomeId ||
+              (!!savedPredictionId && !resultIsStale && !!result)
+            }
+          >
+            {predictMutation.isPending ? (
+              <>
+                <RefreshCw className="size-4 animate-spin" />
+                照合中...
+              </>
+            ) : (
+              <>
+                <BookOpen className="size-4" />
+                照合して履歴に保存
+              </>
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => handlePredict(false)}
+            disabled={isEvaluating || !selectedOutcomeId}
+          >
+            {previewMutation.isPending ? "照合中..." : "保存せず照合"}
+          </Button>
         </div>
-      </div>
+      </header>
 
       <section aria-label="症例の基本情報" className="rounded-lg border bg-card">
         <div className="grid gap-3 p-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
@@ -1322,7 +1333,7 @@ export default function PredictPage() {
             </label>
           </details>
           <p className="text-xs text-muted-foreground">
-            通常は選択したアウトカム{!isDemoMode && "と将来予測／同時点の判別"}に必要な項目を表示します。入院時の項目には当時の値を入力してください。未評価の値は空欄のままにできます。
+            基本情報と、選択したアウトカム{!isDemoMode && "と時間軸"}に必要な項目を表示します。入院時の項目には当時の値を入力してください。未評価の値は空欄のままにできます。
             {(assessmentPhase === "admission" || assessmentPhase === "week3") && (
               <>
                 {" "}
@@ -1503,45 +1514,14 @@ export default function PredictPage() {
             );
           })}
 
-          {/* アクションボタン */}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              className="flex-1"
-              onClick={() => handlePredict(true)}
-              disabled={
-                isEvaluating ||
-                !selectedOutcomeId ||
-                (!!savedPredictionId && !resultIsStale && !!result)
-              }
-            >
-              {predictMutation.isPending ? (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                  照合中...
-                </>
-              ) : (
-                <>
-                  <BookOpen className="h-4 w-4 mr-2" />
-                  照合して履歴に保存
-                </>
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => handlePredict(false)}
-              disabled={isEvaluating || !selectedOutcomeId}
-            >
-              {previewMutation.isPending ? "照合中..." : "保存せず照合"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleReset}
-              disabled={isEvaluating}
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              リセット
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            onClick={handleReset}
+            disabled={isEvaluating}
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            リセット
+          </Button>
         </div>
 
         {/* ---- 右カラム: 文献照合結果 ---- */}

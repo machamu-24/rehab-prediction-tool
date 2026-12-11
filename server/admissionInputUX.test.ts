@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CaseSnapshot } from "../client/src/components/CaseSnapshot";
 import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase } from "../client/src/lib/admissionSharedInputs";
 import { getRequiredPatientFields, getVisiblePatientSections, PATIENT_FIELDS } from "../client/src/lib/patientFields";
 import { groupSavedInputs } from "../client/src/lib/savedAssessment";
 import { withWalkingEligibilityInputs } from "../shared/patientInputAliases";
+import { withCalculatedFimTotals } from "../shared/patientFimTotals";
 import { createStrokeWalkingRules } from "../scripts/lib/stroke-walking-2026.mjs";
 import { evaluateRule, runEngine } from "./ruleEngine";
 import type { LiteratureRule } from "../drizzle/schema";
@@ -12,6 +16,32 @@ const query: TimeQuery = { kind: "future", evaluation: { value: 20, unit: "day",
 const later = { ...query, evaluation: { ...query.evaluation!, value: 75 } };
 const jenkin = { ...createStrokeWalkingRules(1)[0], id: 60019 } as LiteratureRule;
 const base = { admission_ward_type: "回復期リハビリテーション病棟", stroke_type: "脳梗塞", admission_age: 70, admission_bbs_score: 14, admission_independent_10m: false };
+
+describe("症例欄の手入力値", () => {
+  it("入院時の手入力だけでも年齢、BBSの0点、片方だけのFIMと性別を表示する", () => {
+    const html = renderToStaticMarkup(createElement(CaseSnapshot, {
+      inputs: { sex: "女性", admission_age: "72", admission_bbs_score: "0", admission_fim_motor_total: "40" },
+    }));
+    expect(html).toMatch(/入院時 年齢<\/dt><dd[^>]*>72歳/);
+    expect(html).toMatch(/入院時 BBS<\/dt><dd[^>]*>0点/);
+    expect(html).toMatch(/入院時 FIM<\/dt><dd[^>]*>運動 40点/);
+    expect(html).toMatch(/性別<\/dt><dd[^>]*>女性/);
+  });
+
+  it("今回と入院時の評価を分け、それぞれのFIM合計を表示する", () => {
+    const html = renderToStaticMarkup(createElement(CaseSnapshot, {
+      inputs: withCalculatedFimTotals({
+        bbs_score: "30", admission_bbs_score: "11",
+        fim_motor_total: "50", fim_cognitive_total: "20",
+        admission_fim_motor_total: "30", admission_fim_cognitive_total: "15",
+      }),
+    }));
+    expect(html).toMatch(/BBS \/ FBS<\/dt><dd[^>]*>30点/);
+    expect(html).toMatch(/入院時 BBS<\/dt><dd[^>]*>11点/);
+    expect(html).toMatch(/FIM合計<\/dt><dd[^>]*>70点/);
+    expect(html).toMatch(/入院時 FIM合計<\/dt><dd[^>]*>45点/);
+  });
+});
 
 describe("入院時の日数の共通入力", () => {
   it("測定時点を入院日数へ反映し、元の入力と予測対象日を変えない", () => {
