@@ -191,6 +191,21 @@ describe("参考結果の表示分類", () => {
     expect(isConsensusResult(saved)).toBe(false);
   });
 
+  it("積み上げバーの母数に原文確認を含め、評価できた件数とは分ける", () => {
+    const results = [
+      evaluated,
+      { ...evaluated, consensusEligible: false },
+      { ...evaluated, status: "reference_only", isApplicable: false, isPositive: null },
+      { ...evaluated, status: "missing_input", isApplicable: false, isPositive: null },
+    ] as RuleEvaluationResult[];
+    const html = renderToStaticMarkup(createElement(LiteratureSummary, { results }));
+
+    expect(html).toMatch(/登録ルール:[\s\S]*?<strong[^>]*>4<\/strong>/);
+    expect(html).toMatch(/評価できたルール:[\s\S]*?<strong[^>]*>2<\/strong>/);
+    expect(html).toMatch(/参考文献（原文確認）<\/p><p[^>]*>1件<\/p>/);
+    expect(html.match(/style="width:25%"/g)).toHaveLength(4);
+  });
+
   it("FIMなどの連続値アウトカムは専用の数値予測表示を維持する", () => {
     expect(
       getResultDisplayStatus({

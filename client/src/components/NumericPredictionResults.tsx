@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { TimelineSummary } from "@/components/LiteratureTimeline";
+import type { ReactNode } from "react";
 
 export type NumericPredictionResult = Pick<
   RuleEvaluationResult,
@@ -26,7 +27,7 @@ export type NumericPredictionResult = Pick<
   Partial<
     Pick<
       RuleEvaluationResult,
-      "literatureSummary" | "details" | "source" | "sourceUrl" | "evidenceLevel"
+      "literatureSummary" | "details" | "source" | "sourceUrl" | "evidenceLevel" | "missingFields"
     >
   > & {
     savedDefinition?: unknown;
@@ -43,7 +44,7 @@ export function NumericPredictionValue({
 }) {
   return typeof result.numericValue === "number" &&
     Number.isFinite(result.numericValue) ? (
-    <p className="text-3xl font-bold tracking-tight tabular-nums text-violet-900">
+    <p className="text-3xl font-bold tracking-tight tabular-nums text-violet-900 dark:text-violet-100">
       {result.numericValue.toFixed(2)}
       {result.outputUnit && (
         <span className="ml-1 text-sm font-medium">{result.outputUnit}</span>
@@ -58,8 +59,10 @@ export function NumericPredictionValue({
 
 export function NumericPredictionResults({
   results,
+  renderMissingInputAction,
 }: {
   results: NumericPredictionResult[];
+  renderMissingInputAction?: (fields: readonly string[]) => ReactNode;
 }) {
   const estimates = results.filter(result => result.isApplicable);
   const missingCount = results.filter(
@@ -110,7 +113,7 @@ export function NumericPredictionResults({
         {results.map(result => (
           <article
             key={result.ruleId}
-            className={`rounded-lg border p-4 space-y-3 ${result.isApplicable ? "border-violet-200 bg-violet-50/60" : "border-border bg-muted/30"}`}
+            className={`rounded-lg border p-4 space-y-3 ${result.isApplicable ? "border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950" : "border-border bg-muted/30"}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="text-sm font-semibold">{result.ruleName}</p>
@@ -122,7 +125,7 @@ export function NumericPredictionResults({
             </div>
             {result.isApplicable ? (
               <>
-                <p className="text-xs text-violet-700">予測値</p>
+                <p className="text-xs text-violet-700 dark:text-violet-200">予測値</p>
                 <NumericPredictionValue result={result} />
               </>
             ) : (
@@ -137,6 +140,7 @@ export function NumericPredictionResults({
                 <p className="text-muted-foreground">
                   {result.unavailableReason ?? "予測値を算出できませんでした。"}
                 </p>
+                {result.status === "missing_input" && result.missingFields && renderMissingInputAction?.(result.missingFields)}
               </div>
             )}
             <TimelineSummary
@@ -144,7 +148,7 @@ export function NumericPredictionResults({
               continuous
             />
             <details className="border-t border-violet-200 pt-3 text-xs">
-              <summary className="cursor-pointer font-medium text-violet-900 focus-visible:outline-2 focus-visible:outline-offset-4">
+              <summary className="cursor-pointer font-medium text-violet-900 dark:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-4">
                 根拠・計算詳細
               </summary>
               <div className="pt-3 space-y-3">

@@ -4,6 +4,7 @@ import { TimelineSummary } from "@/components/LiteratureTimeline";
 import { PATIENT_FIELDS } from "@/lib/patientFields";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
 
 type ReferenceResult = Pick<RuleEvaluationResult, "ruleName"> &
   Partial<Pick<RuleEvaluationResult,
@@ -11,14 +12,20 @@ type ReferenceResult = Pick<RuleEvaluationResult, "ruleName"> &
     "timeline" | "timeMatch" | "literatureSummary"
   >> & { referenceOnly: NonNullable<RuleEvaluationResult["referenceOnly"]> };
 
-export function NomogramReferenceCard({ result }: { result: ReferenceResult }) {
+export function NomogramReferenceCard({
+  result,
+  missingInputAction,
+}: {
+  result: ReferenceResult;
+  missingInputAction?: ReactNode;
+}) {
   const missing = new Set(result.missingFields ?? []);
   const fieldLabel = (field: string) =>
     PATIENT_FIELDS.flatMap(section => section.fields).find(item => item.key === field)?.label ?? field;
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 space-y-3 dark:border-blue-800 dark:bg-blue-950">
       <div className="flex items-start gap-2">
-        <BookOpen className="h-4 w-4 mt-0.5 shrink-0 text-slate-600" />
+        <BookOpen className="h-4 w-4 mt-0.5 shrink-0 text-blue-900 dark:text-blue-200" />
         <div className="space-y-1">
           <p className="text-sm font-semibold">{result.ruleName}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -33,16 +40,17 @@ export function NomogramReferenceCard({ result }: { result: ReferenceResult }) {
       <p className="text-xs text-muted-foreground">{result.literatureSummary?.overview}</p>
       <p className="text-xs"><span className="font-medium">自動計算できない理由：</span>{result.referenceOnly.reason}</p>
       {result.status === "outside" && (
-        <p className="text-xs text-amber-800">今回の入力では対象外：{result.unavailableReason}</p>
+        <p className="text-xs text-amber-800 dark:text-amber-200">今回の入力では対象外：{result.unavailableReason}</p>
       )}
       {missing.size > 0 && (
-        <p className="text-xs text-amber-800">不足している評価項目：{[...missing].map(fieldLabel).join("、")}</p>
+        <p className="text-xs text-amber-800 dark:text-amber-200">不足している評価項目：{[...missing].map(fieldLabel).join("、")}</p>
       )}
+      {missingInputAction}
       <div className="space-y-1">
         <p className="text-xs font-medium">原文の参照に必要な評価項目</p>
         <div className="flex flex-wrap gap-1.5">
           {result.referenceOnly.requiredFields.map(field => (
-            <Badge key={field} variant="outline" className="text-[10px]">
+            <Badge key={field} variant="outline" className="text-xs">
               {fieldLabel(field)}：{missing.has(field) ? "未入力" : "入力済み"}
             </Badge>
           ))}

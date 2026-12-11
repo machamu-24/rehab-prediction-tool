@@ -71,6 +71,7 @@ import {
   Activity,
   AlertCircle,
   BookOpen,
+  CornerUpLeft,
   ChevronDown,
   ChevronRight,
   CheckCircle2,
@@ -80,6 +81,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { PatientSectionCard } from "@/components/PatientSectionCard";
 
 // 3状態トグルコンポーネント（項目ごとに選択肢を明示できる）
 function TriStateToggle({
@@ -108,12 +111,12 @@ function TriStateToggle({
     {
       label: labels?.true ?? "あり",
       val: true,
-      activeClass: "bg-emerald-500 text-white border-emerald-500",
+      activeClass: "bg-primary text-primary-foreground",
     },
     {
       label: labels?.false ?? "なし",
       val: false,
-      activeClass: "bg-red-400 text-white border-red-400",
+      activeClass: "bg-primary text-primary-foreground",
     },
   ];
   return (
@@ -129,7 +132,7 @@ function TriStateToggle({
           type="button"
           aria-pressed={value === s.val}
           onClick={() => onChange(s.val)}
-          className={`px-3 py-1.5 transition-colors border-r last:border-r-0 border-border ${
+          className={`relative px-3 py-1.5 transition-colors border-r last:border-r-0 border-border focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current ${
             value === s.val
               ? s.activeClass
               : "bg-background text-muted-foreground hover:bg-muted/60"
@@ -151,6 +154,7 @@ import {
   getRequiredPatientFields,
   getVisiblePatientSections,
   type FieldDef,
+  type SectionDef,
 } from "@/lib/patientFields";
 import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase } from "@/lib/admissionSharedInputs";
 import { commonPatientInputField, COMMON_HEMIPARESIS_FIELD, LEGACY_UNILATERAL_FIELD } from "@shared/patientInputAliases";
@@ -164,6 +168,18 @@ import {
 
 type RuleResult = RuleEvaluationResult;
 type EngineOutput = EvaluationOutput & { predictionId?: number };
+type MissingInputAction = (fields: readonly string[]) => ReactNode;
+type ScrollRequest = { kind: "summary" } | { kind: "input"; fields: Set<string> };
+
+const knownPatientFieldKeys = new Set(
+  PATIENT_FIELDS.flatMap(section => section.fields.map(field => field.key))
+);
+
+function missingInputKey(key: string) {
+  return ONSET_DAY_ALIASES.some(alias => alias === key)
+    ? ONSET_DAY_FIELD
+    : commonPatientInputField(key);
+}
 
 
 
@@ -192,60 +208,66 @@ const RULE_STATUS_STYLES: Record<
     bg: string;
     text: string;
     badge: string;
+    swatch: string;
   }
 > = {
   literature: {
     label: "参考文献（原文確認）",
-    border: "border-slate-200",
-    bg: "bg-slate-50",
-    text: "text-slate-700",
-    badge: "border-slate-300 bg-slate-100 text-slate-700",
+    border: "border-blue-200 dark:border-blue-800",
+    bg: "bg-blue-50 dark:bg-blue-950",
+    text: "text-blue-900 dark:text-blue-100",
+    badge: "border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100",
+    swatch: "bg-[#406997] dark:bg-[#7da8d8]",
   },
   reference: {
     label: "参考結果",
-    border: "border-slate-200",
-    bg: "bg-slate-50",
-    text: "text-slate-700",
-    badge: "border-slate-300 bg-slate-100 text-slate-700",
+    border: "border-slate-200 dark:border-slate-700",
+    bg: "bg-slate-50 dark:bg-slate-900",
+    text: "text-slate-900 dark:text-slate-100",
+    badge: "border-slate-300 bg-slate-100 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+    swatch: "bg-[#525960] dark:bg-[#b8c0c9]",
   },
   supports: {
     label: "目標アウトカムを支持",
-    border: "border-emerald-200",
-    bg: "bg-emerald-50",
-    text: "text-emerald-800",
-    badge: "border-emerald-300 bg-emerald-100 text-emerald-800",
+    border: "border-emerald-200 dark:border-emerald-800",
+    bg: "bg-emerald-50 dark:bg-emerald-950",
+    text: "text-emerald-900 dark:text-emerald-100",
+    badge: "border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100",
+    swatch: "bg-[#0e7a45] dark:bg-[#6bc498]",
   },
   against: {
     label: "目標アウトカムの達成困難を示唆",
-    border: "border-rose-200",
-    bg: "bg-rose-50",
-    text: "text-rose-800",
-    badge: "border-rose-300 bg-rose-100 text-rose-800",
+    border: "border-rose-200 dark:border-rose-800",
+    bg: "bg-rose-50 dark:bg-rose-950",
+    text: "text-rose-900 dark:text-rose-100",
+    badge: "border-rose-300 bg-rose-100 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100",
+    swatch: "bg-[#b33b36] dark:bg-[#f29792]",
   },
   estimate: {
     label: "数値予測",
-    border: "border-violet-200",
-    bg: "bg-violet-50",
-    text: "text-violet-800",
-    badge: "border-violet-300 bg-violet-100 text-violet-800",
+    border: "border-violet-200 dark:border-violet-800",
+    bg: "bg-violet-50 dark:bg-violet-950",
+    text: "text-violet-900 dark:text-violet-100",
+    badge: "border-violet-300 bg-violet-100 text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100",
+    swatch: "bg-[#7a5bb0] dark:bg-[#baa7e0]",
   },
   excluded: {
     label: "判定対象外",
-    border: "border-neutral-300",
-    bg: "bg-neutral-50",
-    text: "text-neutral-900",
-    badge: "border-neutral-400 bg-neutral-100 text-neutral-900",
+    border: "border-neutral-200 dark:border-neutral-700",
+    bg: "bg-neutral-50 dark:bg-neutral-900",
+    text: "text-neutral-900 dark:text-neutral-100",
+    badge: "border-neutral-300 bg-neutral-100 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100",
+    swatch: "bg-[#81786d] dark:bg-[#a29a90]",
   },
 };
 
-const RULE_STATUS_ORDER: RuleStatus[] = [
+const CLASSIFICATION_STATUS_ORDER = [
   "supports",
   "against",
   "reference",
   "literature",
-  "estimate",
   "excluded",
-];
+] as const satisfies readonly RuleStatus[];
 
 function groupRuleResults(
   results: RuleResult[]
@@ -264,7 +286,13 @@ function groupRuleResults(
   return groups;
 }
 
-export function LiteratureSummary({ results }: { results: RuleResult[] }) {
+export function LiteratureSummary({
+  results,
+  renderMissingInputAction,
+}: {
+  results: RuleResult[];
+  renderMissingInputAction?: MissingInputAction;
+}) {
   const continuousResults = results.filter(isContinuousResult);
   const classificationResults = results.filter(
     result => !isContinuousResult(result)
@@ -285,8 +313,6 @@ export function LiteratureSummary({ results }: { results: RuleResult[] }) {
   );
   const judgedCount =
     counts.supports + counts.against + counts.estimate + counts.reference;
-  const primaryStatuses: RuleStatus[] = ["supports", "against"];
-  const secondaryStatuses: RuleStatus[] = ["reference", "literature", "excluded"];
   const aggregatedResults = classificationResults.filter(isConsensusResult);
   const timingReviewCount = aggregatedResults.filter(
     r => requiresTimingReview(r.timeMatch)
@@ -295,10 +321,13 @@ export function LiteratureSummary({ results }: { results: RuleResult[] }) {
   return (
     <div id="literature-summary" className="scroll-mt-20 space-y-4">
       {continuousResults.length > 0 && (
-        <NumericPredictionResults results={continuousResults} />
+        <NumericPredictionResults
+          results={continuousResults}
+          renderMissingInputAction={renderMissingInputAction}
+        />
       )}
       {(classificationResults.length > 0 || results.length === 0) && (
-        <Card className="border-slate-200">
+        <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">文献照合サマリー</CardTitle>
             <CardDescription>
@@ -330,46 +359,33 @@ export function LiteratureSummary({ results }: { results: RuleResult[] }) {
                 日数差による集計の制限はありません。各文献の評価時点・アウトカム測定時点は詳細で確認できます。
               </p>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {primaryStatuses.map(status => {
-                const style = RULE_STATUS_STYLES[status];
-                return (
+            {/* 原文確認と対象外も、登録ルール全体に占める割合を表示する。 */}
+            {classificationResults.length > 0 && (
+              <div
+                aria-hidden="true"
+                className="flex h-3 overflow-hidden rounded-full bg-muted"
+              >
+                {CLASSIFICATION_STATUS_ORDER.filter(status => counts[status] > 0).map(status => (
                   <div
                     key={status}
-                    className={`rounded-lg border px-4 py-4 ${style.border} ${style.bg}`}
-                  >
-                    <p className={`text-sm font-semibold ${style.text}`}>
-                      {style.label}
-                    </p>
-                    <p
-                      className={`mt-2 text-4xl font-bold leading-none ${style.text}`}
-                    >
-                      {counts[status]}件
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {secondaryStatuses.map(status => {
+                    className={`border-r border-card last:border-r-0 ${RULE_STATUS_STYLES[status].swatch}`}
+                    style={{ width: `${100 * counts[status] / classificationResults.length}%` }}
+                  />
+                ))}
+              </div>
+            )}
+            <ul aria-label="文献照合の内訳" className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+              {CLASSIFICATION_STATUS_ORDER.map(status => {
                 const style = RULE_STATUS_STYLES[status];
                 return (
-                  <div
-                    key={status}
-                    className={`rounded-md border px-3 py-2 ${style.border} ${style.bg}`}
-                  >
-                    <p className={`text-[11px] font-medium ${style.text}`}>
-                      {style.label}
-                    </p>
-                    <p
-                      className={`text-xl font-semibold leading-tight ${style.text}`}
-                    >
-                      {counts[status]}件
-                    </p>
-                  </div>
+                  <li key={status} className="flex items-baseline gap-2 text-xs">
+                    <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-sm ${style.swatch}`} />
+                    <p>{style.label}</p>
+                    <p className="ml-auto shrink-0 font-semibold tabular-nums">{counts[status]}件</p>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
             {counts.reference > 0 && (
               <p className="text-xs text-muted-foreground">
                 参考結果：{REFERENCE_RESULT_DESCRIPTION}
@@ -385,7 +401,15 @@ export function LiteratureSummary({ results }: { results: RuleResult[] }) {
   );
 }
 
-function RuleResultCard({ result, classification = false }: { result: RuleResult; classification?: boolean }) {
+function RuleResultCard({
+  result,
+  classification = false,
+  renderMissingInputAction,
+}: {
+  result: RuleResult;
+  classification?: boolean;
+  renderMissingInputAction?: MissingInputAction;
+}) {
   const [open, setOpen] = useState(false);
   const status = getRuleStatus(result);
   const continuous = isContinuousResult(result);
@@ -407,7 +431,12 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
       <Info className="h-4 w-4 shrink-0 text-slate-500" />
     );
 
-  if (result.referenceOnly) return <NomogramReferenceCard result={{ ...result, referenceOnly: result.referenceOnly }} />;
+  const missingInputAction = result.status === "missing_input"
+    ? renderMissingInputAction?.(result.missingFields)
+    : null;
+  if (result.referenceOnly) {
+    return <NomogramReferenceCard result={{ ...result, referenceOnly: result.referenceOnly }} missingInputAction={missingInputAction} />;
+  }
 
   if (!result.isApplicable) {
     return (
@@ -423,7 +452,7 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
               </p>
               <Badge
                 variant="outline"
-                className={`text-[10px] px-1.5 py-0 ${statusStyle.badge}`}
+                className={`text-xs px-1.5 py-0 ${statusStyle.badge}`}
               >
                 {getExclusionReasonLabel(result)}
               </Badge>
@@ -431,7 +460,7 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
             <p className="text-xs text-muted-foreground mt-1">
               {result.status === "missing_input" &&
               result.missingFields.length > 0
-                ? `不足している評価項目：${result.missingFields.map(field => PATIENT_FIELDS.flatMap(section => section.fields).find(item => item.key === field)?.label ?? field).join("、")}`
+                ? `不足している評価項目：${result.missingFields.map(field => savedFieldName(missingInputKey(field))).join("、")}`
                 : (result.unavailableReason ??
                   "この履歴には判定対象外となった理由が記録されていません。")}
             </p>
@@ -440,6 +469,7 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
                 不足項目を評価・入力すると、再照合できます。
               </p>
             )}
+            {missingInputAction}
           </div>
         </div>
       </div>
@@ -461,21 +491,21 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
                 <p className="text-sm font-semibold">{result.ruleName}</p>
                 <Badge
                   variant="outline"
-                  className={`text-[10px] px-1.5 py-0 ${statusStyle.badge}`}
+                  className={`text-xs px-1.5 py-0 ${statusStyle.badge}`}
                 >
                   {classification ? "分類結果" : statusStyle.label}
                 </Badge>
-                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                <Badge variant="outline" className="text-xs px-1.5 py-0">
                   {RULE_TYPE_LABELS[result.ruleType] ?? result.ruleType}
                 </Badge>
                 {result.timeMatch && (
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                  <Badge variant="outline" className="text-xs px-1.5 py-0">
                     {timeMatchLabel(result.timeMatch)}
                   </Badge>
                 )}
                 <Badge
                   variant="outline"
-                  className={`text-[10px] px-1.5 py-0 border ${EVIDENCE_COLORS[result.evidenceLevel] ?? ""}`}
+                  className={`text-xs px-1.5 py-0 border ${EVIDENCE_COLORS[result.evidenceLevel] ?? ""}`}
                 >
                   {result.evidenceLevel}
                 </Badge>
@@ -540,7 +570,7 @@ function RuleResultCard({ result, classification = false }: { result: RuleResult
                       <Badge
                         key={predictor}
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0"
+                        className="text-xs px-1.5 py-0"
                       >
                         {predictor}
                       </Badge>
@@ -636,10 +666,12 @@ export function LiteratureResults({
   results,
   children,
   outcomeName,
+  renderMissingInputAction,
 }: {
   results: RuleResult[];
   children?: ReactNode;
   outcomeName?: string;
+  renderMissingInputAction?: MissingInputAction;
 }) {
   const classificationResults = results.filter(
     result => !isContinuousResult(result)
@@ -650,7 +682,7 @@ export function LiteratureResults({
     return (
       <div className="space-y-4">
         <div id="literature-summary" className="scroll-mt-20 space-y-4">
-          {numericResults.length > 0 && <NumericPredictionResults results={numericResults} />}
+          {numericResults.length > 0 && <NumericPredictionResults results={numericResults} renderMissingInputAction={renderMissingInputAction} />}
           {classificationResults.length > 0 && (
             <Card className="border-slate-200">
               <CardHeader className="pb-3">
@@ -660,7 +692,9 @@ export function LiteratureResults({
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                {classificationResults.map(result => <RuleResultCard key={result.ruleId} result={result} classification />)}
+                {classificationResults.map(result => (
+                  <RuleResultCard key={result.ruleId} result={result} classification renderMissingInputAction={renderMissingInputAction} />
+                ))}
               </CardContent>
             </Card>
           )}
@@ -672,7 +706,7 @@ export function LiteratureResults({
   }
   return (
     <div className="space-y-4">
-      <LiteratureSummary results={results} />
+      <LiteratureSummary results={results} renderMissingInputAction={renderMissingInputAction} />
       {children}
       {/* 個別ルール結果 */}
       {(classificationResults.length > 0 || results.length === 0) && (
@@ -690,13 +724,10 @@ export function LiteratureResults({
           </CardHeader>
           <CardContent className="space-y-5">
             {groupedResults &&
-              RULE_STATUS_ORDER.map(status => {
+              CLASSIFICATION_STATUS_ORDER.map(status => {
                 const items = groupedResults[status];
                 if (items.length === 0) return null;
-                const style =
-                  status === "estimate" && items.every(isContinuousResult)
-                    ? { ...RULE_STATUS_STYLES[status], label: "数値予測" }
-                    : RULE_STATUS_STYLES[status];
+                const style = RULE_STATUS_STYLES[status];
                 if (status === "excluded") {
                   return (
                     <details
@@ -728,7 +759,7 @@ export function LiteratureResults({
                           入力不足・条件不一致・計算未対応などの理由で、今回の判定に含めていない文献です。追加で必要な評価は「追加評価の提案」でも確認できます。
                         </p>
                         {items.map(result => (
-                          <RuleResultCard key={result.ruleId} result={result} />
+                          <RuleResultCard key={result.ruleId} result={result} renderMissingInputAction={renderMissingInputAction} />
                         ))}
                       </div>
                     </details>
@@ -807,8 +838,9 @@ export default function PredictPage() {
   const [timeContext, setTimeContext] = useState<TimeQuery>({ kind: "future" });
   const [admissionDaysLinked, setAdmissionDaysLinked] = useState(true);
   const [showAllFields, setShowAllFields] = useState(false);
+  const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({});
+  const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(null);
   const utils = trpc.useUtils();
-  const [summaryScrollRequest, setSummaryScrollRequest] = useState(0);
 
   const { data: outcomes, isLoading: outcomesLoading, error: outcomesError } =
     trpc.outcomes.list.useQuery();
@@ -850,20 +882,55 @@ export default function PredictPage() {
     ...requiredFields,
     ...(reuseContext ? Object.keys(enteredInputs) : []),
   ]);
-  const visibleSections = getVisiblePatientSections(
-    displayedFields, showAllFields
+  const inputJump = result && scrollRequest?.kind === "input" ? scrollRequest : null;
+  const phaseInputs = getInputsForAssessmentPhase(inputs, assessmentPhase);
+
+  const getInputSections = (fields: ReadonlySet<string>) => {
+    const sections = getVisiblePatientSections(fields, showAllFields);
+    const additionalFields: FieldDef[] = Array.from(fields)
+      .filter(key => !knownPatientFieldKeys.has(key) && commonPatientInputField(key) === key)
+      .map(key => {
+        const value = enteredInputs[key];
+        return savedFieldDefinitions.get(key) ?? {
+          key,
+          label: savedFieldName(key),
+          type: typeof value === "boolean" ? "boolean"
+            : typeof value === "string" && value !== "" && !Number.isFinite(Number(value)) ? "text"
+            : "number",
+        };
+      });
+    if (additionalFields.length > 0) {
+      sections.push({ section: "追加された文献の評価項目", fields: additionalFields });
+    }
+    return sections;
+  };
+  const visibleSections = getInputSections(new Set([...displayedFields, ...(inputJump?.fields ?? [])]));
+  const sectionKey = (section: SectionDef) =>
+    JSON.stringify([selectedOutcomeId, timeContext.kind, section.section]);
+
+  const jumpToMissingInputs = (missingFields: readonly string[]) => {
+    const fields = new Set(missingFields.map(missingInputKey));
+    const openSections = getInputSections(new Set([...displayedFields, ...fields]))
+      .filter(section => section.fields.some(field => fields.has(field.key)));
+    setSectionOpen(previous => ({
+      ...previous,
+      ...Object.fromEntries(openSections.map(section => [sectionKey(section), true])),
+    }));
+    setScrollRequest({ kind: "input", fields });
+  };
+
+  const renderMissingInputAction: MissingInputAction = fields => fields.length > 0 && (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="mt-2 border-input bg-card text-foreground"
+      onClick={() => jumpToMissingInputs(fields)}
+    >
+      <CornerUpLeft aria-hidden="true" />
+      不足している入力を開く
+    </Button>
   );
-  const knownFields = new Set(
-    PATIENT_FIELDS.flatMap(section => section.fields.map(field => field.key))
-  );
-  const unknownFields: FieldDef[] = Array.from(displayedFields)
-    .filter(field => !knownFields.has(field) && commonPatientInputField(field) === field)
-    .map(key => savedFieldDefinitions.get(key) ?? ({ key, label: savedFieldName(key), type: typeof enteredInputs[key] === "boolean" ? "boolean" : typeof enteredInputs[key] === "string" && enteredInputs[key] !== "" && !Number.isFinite(Number(enteredInputs[key])) ? "text" : "number" }));
-  if (unknownFields.length)
-    visibleSections.push({
-      section: "追加された文献の評価項目",
-      fields: unknownFields,
-    });
 
   const saveDraft = () => {
     try {
@@ -921,10 +988,6 @@ export default function PredictPage() {
     }
   };
 
-  const requestSummaryScroll = () => {
-    setSummaryScrollRequest(request => request + 1);
-  };
-
   const predictMutation = trpc.predict.run.useMutation({
     onMutate: () => ({ inputKey: currentInputKey }),
     onSuccess: (data, _variables, context) => {
@@ -933,7 +996,7 @@ export default function PredictPage() {
       setSavedPredictionId(data.predictionId);
       utils.history.list.invalidate();
       utils.history.exportCsv.invalidate();
-      requestSummaryScroll();
+      setScrollRequest({ kind: "summary" });
       toast.success("文献照合が完了し、履歴に保存しました");
     },
     onError: e => toast.error(`文献照合エラー: ${e.message}`),
@@ -945,47 +1008,40 @@ export default function PredictPage() {
       setResult(data);
       setEvaluatedInputKey(context?.inputKey ?? "");
       setSavedPredictionId(null);
-      requestSummaryScroll();
+      setScrollRequest({ kind: "summary" });
       toast.success("保存せずに照合しました");
     },
     onError: e => toast.error(`文献照合エラー: ${e.message}`),
   });
   const isEvaluating = predictMutation.isPending || previewMutation.isPending || Boolean(reuseRequest && (requestedHistory.isFetching || outcomesLoading));
 
-  const fieldLookup = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const section of PATIENT_FIELDS) {
-      for (const f of section.fields) {
-        map[f.key] = f.label;
-      }
-    }
-    for (const alias of ONSET_DAY_ALIASES) {
-      map[alias] = "発症後日数";
-    }
-    return map;
-  }, []);
-
   useEffect(() => {
-    if (!result || summaryScrollRequest === 0) return;
-
-    const scrollToSummary = (behavior: ScrollBehavior) => {
-      const target = document.getElementById("literature-summary");
-      if (!target) return;
-      target.scrollIntoView({ behavior, block: "start", inline: "nearest" });
-    };
-
-    const frameId = window.requestAnimationFrame(() =>
-      scrollToSummary("smooth")
-    );
-    const retryIds = [150, 400, 900, 1400].map(delay =>
-      window.setTimeout(() => scrollToSummary("auto"), delay)
-    );
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      retryIds.forEach(id => window.clearTimeout(id));
-    };
-  }, [result, summaryScrollRequest]);
+    if (!scrollRequest) return;
+    const frame = window.requestAnimationFrame(() => {
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth";
+      if (scrollRequest.kind === "summary") {
+        document.getElementById("literature-summary")?.scrollIntoView({ behavior, block: "start", inline: "nearest" });
+        return;
+      }
+      for (const key of scrollRequest.fields) {
+        const row = document.getElementById(`patient-field-${key}`);
+        if (!row) continue;
+        const input = row.querySelector<HTMLElement>(
+          'input:enabled:not([readonly]), button[aria-pressed="true"], button[role="combobox"]'
+        );
+        const phase = getAssessmentFieldPhase(key);
+        const phaseButton = phase && row.parentElement
+          ?.querySelector<HTMLButtonElement>(`#patient-phase-help-${phase} button`);
+        const target = input ? row : phaseButton || row;
+        (input ?? target).focus({ preventScroll: true });
+        target.scrollIntoView({ behavior, block: "center", inline: "nearest" });
+        break;
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [scrollRequest]);
 
   const handleInputChange = (
     key: string,
@@ -1097,12 +1153,9 @@ export default function PredictPage() {
       toast.warning("アウトカムを選択してください");
       return;
     }
-    if (result) {
-      requestSummaryScroll();
-    }
     const numericInputs: PatientInputs = {};
     for (const [k, v] of Object.entries(
-      getInputsForAssessmentPhase(inputs, assessmentPhase)
+      phaseInputs
     )) {
       if (v === "" || v === undefined) continue;
       if (typeof v === "boolean") {
@@ -1122,7 +1175,7 @@ export default function PredictPage() {
     if (!validation.success) {
       const issue = validation.error.issues[0];
       toast.error(
-        `${fieldLookup[String(issue.path[0])] ?? issue.path.join(".")}: ${issue.message}`
+        `${savedFieldName(missingInputKey(issue.path.join(".")))}: ${issue.message}`
       );
       return;
     }
@@ -1319,14 +1372,20 @@ export default function PredictPage() {
               </p>
             </CardContent>
           </Card>
-          <label className="flex gap-2 text-sm items-center">
-            <input
-              type="checkbox"
-              checked={showAllFields}
-              onChange={e => setShowAllFields(e.target.checked)}
-            />
-            すべての評価項目を表示
-          </label>
+          <details className="rounded-lg border bg-card px-3 py-2.5 text-sm">
+            <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+              評価項目の表示設定
+            </summary>
+            <label className="mt-2 flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={showAllFields}
+                onChange={e => setShowAllFields(e.target.checked)}
+              />
+              すべての評価項目を表示
+            </label>
+          </details>
           <p className="text-xs text-muted-foreground">
             通常は選択したアウトカム{!isDemoMode && "と将来予測／同時点の判別"}に必要な項目を表示します。入院時の項目には当時の値を入力してください。未評価の値は空欄のままにできます。
             {(assessmentPhase === "admission" || assessmentPhase === "week3") && (
@@ -1338,21 +1397,20 @@ export default function PredictPage() {
           </p>
           {/* 患者情報入力 */}
           {visibleSections.map(section => {
+            const key = sectionKey(section);
             const unavailableField = section.fields.find(field =>
               !isAssessmentFieldAvailable(field.key, assessmentPhase)
             );
             const requiredPhase = unavailableField && getAssessmentFieldPhase(unavailableField.key);
             return (
-            <Card key={section.section}>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  {section.section}
-                </CardTitle>
-                {section.description && (
-                  <CardDescription>{section.description}</CardDescription>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-3">
+              <PatientSectionCard
+                key={key}
+                section={section}
+                inputs={phaseInputs}
+                requiredFields={requiredFields}
+                open={sectionOpen[key]}
+                onOpenChange={open => setSectionOpen(previous => ({ ...previous, [key]: open }))}
+              >
                 {requiredPhase && (
                   <div id={`patient-phase-help-${requiredPhase}`} className="space-y-2 text-xs text-muted-foreground">
                     <p>
@@ -1365,19 +1423,33 @@ export default function PredictPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleAssessmentPhaseChange(requiredPhase)}
+                      onClick={() => {
+                        handleAssessmentPhaseChange(requiredPhase);
+                        if (inputJump && section.fields.some(field => inputJump.fields.has(field.key))) {
+                          setScrollRequest({ ...inputJump });
+                        }
+                      }}
                     >
                       {ASSESSMENT_PHASES[requiredPhase]}の評価に切り替える
                     </Button>
                   </div>
                 )}
                 {section.fields.map(field => (
-                  <div key={field.key} className="space-y-1.5">
-                    <div className="flex items-center gap-3">
+                  <div
+                    key={field.key}
+                    id={`patient-field-${field.key}`}
+                    tabIndex={-1}
+                    aria-labelledby={`patient-label-${field.key}`}
+                    className={cn(
+                      "space-y-1.5 rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+                      inputJump?.fields.has(field.key) && "bg-amber-50 outline-2 outline-dashed outline-amber-700 dark:bg-amber-950 dark:outline-amber-400"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <Label
                         id={`patient-label-${field.key}`}
                         htmlFor={`patient-${field.key}`}
-                        className="text-sm w-44 shrink-0 leading-tight"
+                        className="w-full shrink-0 text-sm leading-tight sm:w-40"
                       >
                         {field.label}
                       </Label>
@@ -1405,7 +1477,7 @@ export default function PredictPage() {
                                 ? `patient-help-${field.key}`
                                 : undefined
                             }
-                            className="h-8 text-sm flex-1"
+                            className="h-8 min-w-24 flex-1 text-sm"
                           >
                             <SelectValue placeholder="選択" />
                           </SelectTrigger>
@@ -1420,7 +1492,7 @@ export default function PredictPage() {
                       ) : field.type === "text" ? (
                         <Input id={`patient-${field.key}`} className="h-8 text-sm flex-1" value={String(inputs[field.key] ?? "")} onChange={event => handleInputChange(field.key, event.target.value)} />
                       ) : (
-                        <div className="flex items-center gap-1.5 flex-1">
+                        <div className="flex min-w-24 flex-1 items-center gap-1.5">
                           <PatientNumberInput
                             fieldKey={field.key}
                             disabled={!isAssessmentFieldAvailable(field.key, assessmentPhase)}
@@ -1492,8 +1564,7 @@ export default function PredictPage() {
                     )}
                   </div>
                 ))}
-              </CardContent>
-            </Card>
+              </PatientSectionCard>
             );
           })}
 
@@ -1559,22 +1630,26 @@ export default function PredictPage() {
               {resultIsStale && (
                 <div
                   role="status"
-                  className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                  className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
                 >
                   入力が変更されています。以下は変更前の結果です。再度、文献照合を実行してください。
                 </div>
               )}
-              <LiteratureResults results={result.results} outcomeName={selectedOutcome?.name}>
+              <LiteratureResults
+                results={result.results}
+                outcomeName={selectedOutcome?.name}
+                renderMissingInputAction={renderMissingInputAction}
+              >
                 {/* 追加評価の提案 */}
                 {result.suggestions.filter(s => s.reason === "missing_input")
                   .length > 0 && (
-                  <Card className="border-amber-200 bg-amber-50">
+                  <Card className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950">
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2 text-amber-800">
+                      <CardTitle className="text-base flex items-center gap-2 text-amber-800 dark:text-amber-100">
                         <Lightbulb className="h-4 w-4" />
                         追加評価の提案
                       </CardTitle>
-                      <CardDescription className="text-amber-700">
+                      <CardDescription className="text-amber-800 dark:text-amber-200">
                         以下の評価を追加すると、照合・原文参照に使える文献が増えます
                       </CardDescription>
                     </CardHeader>
@@ -1587,28 +1662,29 @@ export default function PredictPage() {
                             className="flex items-start gap-2 text-sm"
                           >
                             <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-                            <div>
-                              <span className="font-medium text-amber-800">
+                            <div className="min-w-0">
+                              <span className="font-medium text-amber-900 dark:text-amber-100">
                                 {s.ruleName}
                               </span>
-                              <span className="text-amber-700">：</span>
-                              <span className="text-amber-700">
+                              <span className="text-amber-900 dark:text-amber-100">：</span>
+                              <span className="text-amber-900 dark:text-amber-100">
                                 {s.missingFields
-                                  .map(f => fieldLookup[f] ?? f)
+                                  .map(field => savedFieldName(missingInputKey(field)))
                                   .join("、")}
                                 の入力が必要です
                               </span>
                               {s.missingFields.some(
                                 field =>
                                   !isAssessmentFieldAvailable(
-                                    field,
+                                    missingInputKey(field),
                                     assessmentPhase
                                   )
                               ) && (
-                                <p className="text-xs text-amber-700">
+                                <p className="text-xs text-amber-800 dark:text-amber-200">
                                   変化量は「入棟1ヶ月後」「経過評価」「退院時」で入力できます。
                                 </p>
                               )}
+                              <div>{renderMissingInputAction(s.missingFields)}</div>
                             </div>
                           </div>
                         ))}

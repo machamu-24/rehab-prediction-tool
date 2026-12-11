@@ -43,80 +43,98 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  /* メインカラー: 明るめフレッシュグリーン系 */
-  --background:        oklch(0.975 0.012 148);
-  --foreground:        oklch(0.18 0.04 148);
-  --card:              oklch(0.998 0.006 148);
-  --card-foreground:   oklch(0.18 0.04 148);
-  --popover:           oklch(0.998 0.006 148);
-  --popover-foreground: oklch(0.18 0.04 148);
-  /* プライマリ: 髦やかなエメラルドグリーン */
-  --primary:           oklch(0.62 0.20 148);
-  --primary-foreground: oklch(0.99 0.002 148);
-  /* セカンダリ: 明るいミントグリーン */
-  --secondary:         oklch(0.90 0.08 148);
-  --secondary-foreground: oklch(0.22 0.08 148);
-  --muted:             oklch(0.93 0.05 148);
-  --muted-foreground:  oklch(0.48 0.06 148);
-  /* アクセント: 明るいライムグリーン */
-  --accent:            oklch(0.86 0.12 148);
-  --accent-foreground: oklch(0.20 0.10 148);
-  --destructive:       oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(0.98 0.0 0);
-  --border:            oklch(0.84 0.07 148);
-  --input:             oklch(0.84 0.07 148);
-  --ring:              oklch(0.62 0.20 148);
-  /* チャートカラー */
-  --chart-1:           oklch(0.62 0.20 148);
-  --chart-2:           oklch(0.62 0.16 200);
-  --chart-3:           oklch(0.72 0.14 90);
-  --chart-4:           oklch(0.58 0.20 30);
-  --chart-5:           oklch(0.67 0.14 280);
-  /* サイドバー: 明るいフレッシュグリーン */
-  --sidebar:           oklch(0.55 0.17 148);
-  --sidebar-foreground: oklch(0.99 0.005 145);
-  --sidebar-primary:   oklch(0.88 0.16 148);
-  --sidebar-primary-foreground: oklch(0.20 0.08 148);
-  --sidebar-accent:    oklch(0.65 0.18 148);
-  --sidebar-accent-foreground: oklch(0.99 0.005 145);
-  --sidebar-border:    oklch(0.65 0.16 148);
-  --sidebar-ring:      oklch(0.88 0.16 148);
+  --radius: 0.5rem;
+
+  --background: #f7f8f9;
+  --foreground: #161c24;
+
+  --card: #ffffff;
+  --card-foreground: #161c24;
+  --popover: #ffffff;
+  --popover-foreground: #161c24;
+
+  /* 主操作・選択中・リンク */
+  --primary: #1f2e44;
+  --primary-foreground: #ffffff;
+
+  /* 淡い面・副次ボタン */
+  --secondary: #edf0f4;
+  --secondary-foreground: #1b2739;
+
+  --muted: #f1f3f6;
+  --muted-foreground: #5c6672;
+
+  --accent: #edf0f4;
+  --accent-foreground: #1b2739;
+
+  /* 破壊的操作のみ赤。判定の「困難」とは別の赤を使う */
+  --destructive: #b3312f;
+  --destructive-foreground: #ffffff;
+
+  --border: #e1e4e8;
+  --input: #808b99;
+  --ring: #1f2e44;
+
+  /* グラフ: 判定5色と衝突しないよう彩度を抑えた系列 */
+  --chart-1: #1f2e44;
+  --chart-2: #3d6b8e;
+  --chart-3: #7a5bb0;
+  --chart-4: #b3312f;
+  --chart-5: #8a6a3d;
+
+  /* ナビ */
+  --sidebar: #1b2739;
+  --sidebar-foreground: #e6eaf0;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #1b2739;
+  --sidebar-accent: #2a384c;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2e3b4e;
+  --sidebar-ring: #93a0b0;
 }
 
 .dark {
-  --background:        oklch(0.13 0.02 155);
-  --foreground:        oklch(0.93 0.02 145);
-  --card:              oklch(0.17 0.03 155);
-  --card-foreground:   oklch(0.93 0.02 145);
-  --popover:           oklch(0.17 0.03 155);
-  --popover-foreground: oklch(0.93 0.02 145);
-  --primary:           oklch(0.60 0.16 155);
-  --primary-foreground: oklch(0.13 0.02 155);
-  --secondary:         oklch(0.22 0.04 155);
-  --secondary-foreground: oklch(0.93 0.02 145);
-  --muted:             oklch(0.22 0.04 155);
-  --muted-foreground:  oklch(0.65 0.05 145);
-  --accent:            oklch(0.28 0.06 160);
-  --accent-foreground: oklch(0.93 0.02 145);
-  --destructive:       oklch(0.60 0.22 25);
-  --destructive-foreground: oklch(0.98 0.0 0);
-  --border:            oklch(0.28 0.04 155);
-  --input:             oklch(0.28 0.04 155);
-  --ring:              oklch(0.60 0.16 155);
-  --chart-1:           oklch(0.60 0.16 155);
-  --chart-2:           oklch(0.65 0.14 200);
-  --chart-3:           oklch(0.72 0.12 90);
-  --chart-4:           oklch(0.60 0.18 30);
-  --chart-5:           oklch(0.68 0.12 280);
-  --sidebar:           oklch(0.15 0.03 155);
-  --sidebar-foreground: oklch(0.92 0.03 145);
-  --sidebar-primary:   oklch(0.60 0.16 155);
-  --sidebar-primary-foreground: oklch(0.13 0.02 155);
-  --sidebar-accent:    oklch(0.22 0.05 155);
-  --sidebar-accent-foreground: oklch(0.92 0.03 145);
-  --sidebar-border:    oklch(0.25 0.05 155);
-  --sidebar-ring:      oklch(0.60 0.16 155);
+  --background: #12151a;
+  --foreground: #e8ebef;
+
+  --card: #191d24;
+  --card-foreground: #e8ebef;
+  --popover: #191d24;
+  --popover-foreground: #e8ebef;
+
+  --primary: #c8d3e2;
+  --primary-foreground: #12151a;
+
+  --secondary: #232a34;
+  --secondary-foreground: #e8ebef;
+
+  --muted: #232a34;
+  --muted-foreground: #98a2b0;
+
+  --accent: #232a34;
+  --accent-foreground: #e8ebef;
+
+  --destructive: #e06b66;
+  --destructive-foreground: #12151a;
+
+  --border: #2a323d;
+  --input: #6d7b8e;
+  --ring: #93a0b0;
+
+  --chart-1: #c8d3e2;
+  --chart-2: #7aa8cc;
+  --chart-3: #a98fd8;
+  --chart-4: #e06b66;
+  --chart-5: #c2a678;
+
+  --sidebar: #10131a;
+  --sidebar-foreground: #dfe4ea;
+  --sidebar-primary: #c8d3e2;
+  --sidebar-primary-foreground: #10131a;
+  --sidebar-accent: #1f2632;
+  --sidebar-accent-foreground: #dfe4ea;
+  --sidebar-border: #262e3a;
+  --sidebar-ring: #8a95a4;
 }
 
 @layer base {
@@ -126,6 +144,8 @@
   body {
     @apply bg-background text-foreground;
     font-family: "Noto Sans JP", "Inter", sans-serif;
+    line-break: strict;
+    text-wrap: pretty;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),

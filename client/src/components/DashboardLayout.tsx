@@ -145,7 +145,7 @@ function DashboardLayoutContent({
                     <p className="text-xs font-bold text-sidebar-foreground truncate leading-tight">
                       RehabPredict
                     </p>
-                    <p className="text-[10px] text-sidebar-foreground/60 truncate leading-tight">
+                    <p className="text-xs text-sidebar-foreground/60 truncate leading-tight">
                       {IS_DEMO_MODE ? "静的デモ版" : "文献ベース予後支援ツール"}
                     </p>
                   </div>
@@ -192,7 +192,7 @@ function DashboardLayoutContent({
                         <p className="text-xs font-medium truncate text-sidebar-foreground leading-none">
                           {user?.name || "-"}
                         </p>
-                        <p className="text-[10px] text-sidebar-foreground/60 truncate mt-1">
+                        <p className="text-xs text-sidebar-foreground/60 truncate mt-1">
                           {user?.email || "-"}
                         </p>
                       </div>
