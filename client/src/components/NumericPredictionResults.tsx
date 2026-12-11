@@ -1,14 +1,14 @@
 import type { RuleEvaluationResult } from "@shared/ruleEngine";
-import { timeMatchLabel } from "@shared/literatureTimeline";
+import { formatTimepoint, timeMatchLabel } from "@shared/literatureTimeline";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { TimelineSummary } from "@/components/LiteratureTimeline";
+import { LiteratureResultDisclosure } from "@/components/LiteratureResultDisclosure";
 import type { ReactNode } from "react";
 
 export type NumericPredictionResult = Pick<
@@ -27,7 +27,12 @@ export type NumericPredictionResult = Pick<
   Partial<
     Pick<
       RuleEvaluationResult,
-      "literatureSummary" | "details" | "source" | "sourceUrl" | "evidenceLevel" | "missingFields"
+      | "literatureSummary"
+      | "details"
+      | "source"
+      | "sourceUrl"
+      | "evidenceLevel"
+      | "missingFields"
     >
   > & {
     savedDefinition?: unknown;
@@ -75,14 +80,14 @@ export function NumericPredictionResults({
     results.length - estimates.length - missingCount - outsideCount;
 
   return (
-    <Card className="border-violet-200">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">数値予測の照合結果</CardTitle>
+    <Card className="gap-3 border-violet-200 py-4 dark:border-violet-800">
+      <CardHeader className="px-4">
+        <h2 className="text-base font-semibold">数値予測の照合結果</h2>
         <CardDescription>
           文献のモデルから算出したアウトカムの予測値です。単位・予測対象時点とあわせて確認してください。
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-4">
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <div>
             <dt className="inline">予測値あり：</dt>
@@ -110,132 +115,129 @@ export function NumericPredictionResults({
             算出できた予測値はありません。各文献の入力項目と適用条件を確認してください。
           </p>
         )}
-        {results.map(result => (
-          <article
-            key={result.ruleId}
-            className={`rounded-lg border p-4 space-y-3 ${result.isApplicable ? "border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950" : "border-border bg-muted/30"}`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="text-sm font-semibold">{result.ruleName}</p>
-              {result.timeMatch && (
-                <Badge variant="outline">
-                  {timeMatchLabel(result.timeMatch)}
-                </Badge>
-              )}
-            </div>
-            {result.isApplicable ? (
-              <>
-                <p className="text-xs text-violet-700 dark:text-violet-200">予測値</p>
-                <NumericPredictionValue result={result} />
-              </>
-            ) : (
-              <div className="space-y-1 text-sm">
-                <Badge variant="outline">
-                  {result.status === "missing_input"
-                    ? "入力不足"
-                    : result.status === "outside"
-                      ? "適用条件外"
-                      : "計算・評価不可"}
-                </Badge>
-                <p className="text-muted-foreground">
-                  {result.unavailableReason ?? "予測値を算出できませんでした。"}
-                </p>
-                {result.status === "missing_input" && result.missingFields && renderMissingInputAction?.(result.missingFields)}
-              </div>
-            )}
-            <TimelineSummary
-              definition={{ timeline: result.timeline }}
-              continuous
-            />
-            <details className="border-t border-violet-200 pt-3 text-xs">
-              <summary className="cursor-pointer font-medium text-violet-900 dark:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-4">
-                根拠・計算詳細
-              </summary>
-              <div className="pt-3 space-y-3">
-                {result.literatureSummary && (
-                  <div className="space-y-2">
-                    <p className="font-semibold">文献の要点・適用対象</p>
-                    {result.literatureSummary.overview && (
-                      <p>{result.literatureSummary.overview}</p>
-                    )}
-                    {result.literatureSummary.targetPopulation && (
-                      <p>{result.literatureSummary.targetPopulation}</p>
-                    )}
-                    {result.literatureSummary.predictors.length > 0 && (
-                      <p>
-                        使用評価：
-                        {result.literatureSummary.predictors.join("、")}
-                      </p>
-                    )}
-                    {result.literatureSummary.clinicalNote && (
+        {results.map(result => {
+          const unavailableLabel =
+            result.status === "missing_input"
+              ? "入力不足"
+              : result.status === "outside"
+                ? "適用条件外"
+                : "計算・評価不可";
+          const value =
+            typeof result.numericValue === "number" &&
+            Number.isFinite(result.numericValue)
+              ? `${result.numericValue.toFixed(2)}${result.outputUnit ?? ""}`
+              : (result.prediction ?? "予測値の記録なし");
+          const summary = result.isApplicable
+            ? `予測値 ${value}${result.timeline?.target ? ` ／ 対象時点 ${formatTimepoint(result.timeline.target)}` : ""}`
+            : `${unavailableLabel} ／ ${result.unavailableReason ?? "予測値を算出できませんでした。"}`;
+          return (
+            <article key={result.ruleId}>
+              <LiteratureResultDisclosure
+                name={result.ruleName}
+                summary={summary}
+                accent="bg-violet-600 dark:bg-violet-400"
+              >
+                <div className="space-y-3 text-xs">
+                  <p className="font-semibold text-violet-900 dark:text-violet-100">
+                    根拠・計算詳細
+                  </p>
+                  {result.timeMatch && (
+                    <Badge variant="outline">
+                      {timeMatchLabel(result.timeMatch)}
+                    </Badge>
+                  )}
+                  <TimelineSummary
+                    definition={{ timeline: result.timeline }}
+                    continuous
+                  />
+                  {result.status === "missing_input" &&
+                    result.missingFields &&
+                    renderMissingInputAction?.(result.missingFields)}
+                  {result.literatureSummary && (
+                    <div className="space-y-2">
+                      <p className="font-semibold">文献の要点・適用対象</p>
+                      {result.literatureSummary.overview && (
+                        <p>{result.literatureSummary.overview}</p>
+                      )}
+                      {result.literatureSummary.targetPopulation && (
+                        <p>{result.literatureSummary.targetPopulation}</p>
+                      )}
+                      {result.literatureSummary.predictors.length > 0 && (
+                        <p>
+                          使用評価：
+                          {result.literatureSummary.predictors.join("、")}
+                        </p>
+                      )}
+                      {result.literatureSummary.clinicalNote && (
+                        <p className="text-muted-foreground">
+                          {result.literatureSummary.clinicalNote}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <p className="font-semibold">計算の内訳</p>
+                    {result.details && result.details.length > 0 ? (
+                      <ul className="space-y-1 text-muted-foreground">
+                        {result.details.map((line, index) => (
+                          <li key={index}>{line}</li>
+                        ))}
+                      </ul>
+                    ) : (
                       <p className="text-muted-foreground">
-                        {result.literatureSummary.clinicalNote}
+                        {result.isApplicable
+                          ? "計算の内訳は記録されていません。"
+                          : "予測値を算出していないため、計算の内訳はありません。"}
                       </p>
                     )}
                   </div>
-                )}
-                <div className="space-y-1">
-                  <p className="font-semibold">計算の内訳</p>
-                  {result.details && result.details.length > 0 ? (
-                    <ul className="space-y-1 text-muted-foreground">
-                      {result.details.map((line, index) => (
-                        <li key={index}>{line}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-muted-foreground">
-                      {result.isApplicable
-                        ? "計算の内訳は記録されていません。"
-                        : "予測値を算出していないため、計算の内訳はありません。"}
-                    </p>
+                  {(result.source || result.sourceUrl) && (
+                    <div className="space-y-1">
+                      <p className="font-semibold">出典</p>
+                      {result.source && (
+                        <p className="text-muted-foreground break-words">
+                          {result.source}
+                        </p>
+                      )}
+                      {result.sourceUrl && (
+                        <a
+                          className="text-primary underline"
+                          href={result.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          原著を確認
+                        </a>
+                      )}
+                      {result.evidenceLevel && (
+                        <p className="text-muted-foreground">
+                          研究デザイン：{result.evidenceLevel}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {result.savedDefinition != null && (
+                    <details>
+                      <summary className="cursor-pointer">
+                        保存時のルール定義・適用条件
+                      </summary>
+                      <pre className="mt-2 whitespace-pre-wrap break-all text-muted-foreground">
+                        {JSON.stringify(
+                          {
+                            definition: result.savedDefinition,
+                            conditions: result.savedConditions,
+                          },
+                          null,
+                          2
+                        )}
+                      </pre>
+                    </details>
                   )}
                 </div>
-                {(result.source || result.sourceUrl) && (
-                  <div className="space-y-1">
-                    <p className="font-semibold">出典</p>
-                    {result.source && (
-                      <p className="text-muted-foreground break-words">
-                        {result.source}
-                      </p>
-                    )}
-                    {result.sourceUrl && (
-                      <a
-                        className="text-primary underline"
-                        href={result.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        原著を確認
-                      </a>
-                    )}
-                    {result.evidenceLevel && (
-                      <p className="text-muted-foreground">
-                        研究デザイン：{result.evidenceLevel}
-                      </p>
-                    )}
-                  </div>
-                )}
-                {result.savedDefinition != null && (
-                  <details>
-                    <summary className="cursor-pointer">
-                      保存時のルール定義・適用条件
-                    </summary>
-                    <pre className="mt-2 whitespace-pre-wrap break-all text-muted-foreground">
-                      {JSON.stringify(
-                        {
-                          definition: result.savedDefinition,
-                          conditions: result.savedConditions,
-                        },
-                        null,
-                        2
-                      )}
-                    </pre>
-                  </details>
-                )}
-              </div>
-            </details>
-          </article>
-        ))}
+              </LiteratureResultDisclosure>
+            </article>
+          );
+        })}
         <p className="text-xs text-muted-foreground">
           モデルによる推定値には誤差があります。
           {results.length > 1 &&

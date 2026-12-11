@@ -120,8 +120,11 @@ describe("参考結果の表示分類", () => {
         createElement("p", null, "追加評価の提案")
       )
     );
-    expect(html.match(/<details\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<details[^>]*><summary[^>]*>[\s\S]*?判定対象外/);
+    const disclosureSummaries = html.match(/<summary[^>]*>[\s\S]*?<\/summary>/g) ?? [];
+    expect(disclosureSummaries).toHaveLength(4);
+    expect(disclosureSummaries[0]).toContain("判定対象外");
+    expect(disclosureSummaries[1]).toContain("対象外文献1");
+    expect(disclosureSummaries[1]).toContain("BBS / FBS");
     expect(html).not.toMatch(/<details[^>]*\bopen(?:=|\s|>)/);
     for (const label of [
       "入力不足",
@@ -203,7 +206,7 @@ describe("参考結果の表示分類", () => {
     expect(html).toMatch(/登録ルール:[\s\S]*?<strong[^>]*>4<\/strong>/);
     expect(html).toMatch(/評価できたルール:[\s\S]*?<strong[^>]*>2<\/strong>/);
     expect(html).toMatch(/参考文献（原文確認）<\/p><p[^>]*>1件<\/p>/);
-    expect(html.match(/style="width:25%"/g)).toHaveLength(4);
+    expect(html.match(/style="width:25%"><span[^>]*>1<\/span>/g)).toHaveLength(4);
   });
 
   it("FIMなどの連続値アウトカムは専用の数値予測表示を維持する", () => {

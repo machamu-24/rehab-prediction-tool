@@ -63,9 +63,10 @@ describe("数値アウトカムの照合結果UI", () => {
     expect(html).not.toContain("該当文献の照合結果");
     expect(html.match(/<article\b/g)).toHaveLength(1);
     expect(html.match(/根拠・計算詳細/g)).toHaveLength(1);
-    expect(html).toMatch(
-      /<details[^>]*><summary[^>]*>根拠・計算詳細<\/summary>/
-    );
+    const cardSummary = html.match(/<summary[^>]*>[\s\S]*?<\/summary>/)?.[0];
+    expect(cardSummary).toContain(rule.name);
+    expect(cardSummary).toContain("予測値 92.15点");
+    expect(cardSummary).not.toContain("根拠・計算詳細");
     expect(html).not.toMatch(/<details[^>]*\bopen[=> ]/);
     expect(html).toContain("切片: 33.04");
     expect(html).toContain("70 × -0.34");

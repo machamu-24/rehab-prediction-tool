@@ -10,7 +10,7 @@ export function TimeQueryEditor({
   onChange: (q: TimeQuery) => void;
 }) {
   return (
-    <div className="space-y-3 border-t pt-3">
+    <div className="space-y-3">
       <Label htmlFor="query-kind">照合する時間軸（発症日＝0日）</Label>
       <select
         id="query-kind"
