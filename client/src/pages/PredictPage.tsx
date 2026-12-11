@@ -1207,7 +1207,7 @@ export default function PredictPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="@container max-w-7xl mx-auto space-y-6">
       {/* ページヘッダー */}
       <div className="flex items-center gap-3">
         <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
@@ -1221,9 +1221,9 @@ export default function PredictPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[58rem]:grid-cols-[clamp(20rem,28%,22rem)_minmax(0,1fr)]">
         {/* ---- 左カラム: 入力フォーム ---- */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-base">保存済み症例から入力</CardTitle>
               <CardDescription>過去の評価記録を選び、再照合や次回評価に利用できます。</CardDescription></CardHeader>
@@ -1267,7 +1267,7 @@ export default function PredictPage() {
                 }}
                 disabled={outcomesLoading || isEvaluating}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
                       outcomesLoading ? "読み込み中..." : "アウトカムを選択"
@@ -1611,7 +1611,7 @@ export default function PredictPage() {
         </div>
 
         {/* ---- 右カラム: 文献照合結果 ---- */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {!result ? (
             <Card className="h-64 flex items-center justify-center border-dashed">
               <div className="text-center text-muted-foreground">

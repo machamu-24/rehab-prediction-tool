@@ -43,8 +43,9 @@ const menuItems = [
   ...(import.meta.env.VITE_DEMO_MODE === "true" ? [] : [{ icon: Settings, label: "接続・バックアップ", path: "/local" }]),
 ];
 
-const SIDEBAR_WIDTH_KEY = "sidebar-width";
-const DEFAULT_WIDTH = 260;
+const SIDEBAR_WIDTH_KEY = "sidebar-width-v2";
+const PREVIOUS_DEFAULT_WIDTH = 260;
+const DEFAULT_WIDTH = 214;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 400;
 const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
@@ -56,7 +57,9 @@ export default function DashboardLayout({
 }) {
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
-    return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
+    const width = Number(saved ?? localStorage.getItem("sidebar-width"));
+    if (saved === null && width === PREVIOUS_DEFAULT_WIDTH) return DEFAULT_WIDTH;
+    return width >= MIN_WIDTH && width <= MAX_WIDTH ? width : DEFAULT_WIDTH;
   });
   const { loading } = useAuth();
 
