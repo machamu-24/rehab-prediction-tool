@@ -1366,20 +1366,6 @@ export default function PredictPage() {
               </details>
             </CardContent>
           </Card>}
-          <details className="rounded-lg border bg-card px-3 py-2.5 text-sm">
-            <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
-              評価項目の表示設定
-            </summary>
-            <label className="mt-2 flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-primary"
-                checked={showAllFields}
-                onChange={e => setShowAllFields(e.target.checked)}
-              />
-              すべての評価項目を表示
-            </label>
-          </details>
           <p className="text-xs text-muted-foreground">
             基本情報と、選択したアウトカム{!isDemoMode && "と時間軸"}に必要な項目を表示します。入院時の項目には当時の値を入力してください。未評価の値は空欄のままにできます。
             {(assessmentPhase === "admission" || assessmentPhase === "week3") && (
@@ -1558,6 +1544,20 @@ export default function PredictPage() {
               </PatientSectionCard>
             );
           })}
+          <details className="border-t pt-1">
+            <summary className="w-fit cursor-pointer rounded-sm px-1 py-2 text-xs leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+              評価項目の表示設定
+            </summary>
+            <label className="flex w-fit items-center gap-2 py-2 pl-4 text-sm">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={showAllFields}
+                onChange={e => setShowAllFields(e.target.checked)}
+              />
+              すべての評価項目を表示
+            </label>
+          </details>
         </div>
 
         {/* ---- 右カラム: 文献照合結果 ---- */}
