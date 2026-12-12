@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -5,11 +6,13 @@ export function LiteratureResultDisclosure({
   name,
   summary,
   accent,
+  trailing,
   children,
 }: {
   name: string;
   summary: string;
   accent: string;
+  trailing?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -21,7 +24,12 @@ export function LiteratureResultDisclosure({
         />
         <span className="min-w-0 flex-1">
           <span
-            className="block truncate text-sm font-semibold group-open/result:whitespace-normal group-open/result:break-words"
+            className={cn(
+              "block font-semibold",
+              trailing
+                ? "break-words text-base leading-snug"
+                : "truncate text-sm group-open/result:whitespace-normal group-open/result:break-words"
+            )}
             title={name}
           >
             {name}
@@ -33,6 +41,7 @@ export function LiteratureResultDisclosure({
             {summary}
           </span>
         </span>
+        {trailing}
         <ChevronRight
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground group-open/result:rotate-90"

@@ -39,6 +39,12 @@ export type NumericPredictionResult = Pick<
     savedConditions?: unknown;
   };
 
+function hasNumericValue(
+  value: NumericPredictionResult["numericValue"]
+): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function NumericPredictionValue({
   result,
 }: {
@@ -47,18 +53,17 @@ export function NumericPredictionValue({
     "numericValue" | "outputUnit" | "prediction"
   >;
 }) {
-  return typeof result.numericValue === "number" &&
-    Number.isFinite(result.numericValue) ? (
-    <p className="text-3xl font-bold tracking-tight tabular-nums text-violet-900 dark:text-violet-100">
+  return hasNumericValue(result.numericValue) ? (
+    <span className="block break-words text-2xl font-bold leading-none tracking-tight tabular-nums text-violet-900 sm:text-3xl dark:text-violet-100">
       {result.numericValue.toFixed(2)}
       {result.outputUnit && (
         <span className="ml-1 text-sm font-medium">{result.outputUnit}</span>
       )}
-    </p>
+    </span>
   ) : (
-    <p className="text-sm text-muted-foreground">
+    <span className="text-sm text-muted-foreground">
       {result.prediction ?? "予測値の記録なし"}
-    </p>
+    </span>
   );
 }
 
@@ -122,20 +127,34 @@ export function NumericPredictionResults({
               : result.status === "outside"
                 ? "適用条件外"
                 : "計算・評価不可";
-          const value =
-            typeof result.numericValue === "number" &&
-            Number.isFinite(result.numericValue)
-              ? `${result.numericValue.toFixed(2)}${result.outputUnit ?? ""}`
-              : (result.prediction ?? "予測値の記録なし");
-          const summary = result.isApplicable
-            ? `予測値 ${value}${result.timeline?.target ? ` ／ 対象時点 ${formatTimepoint(result.timeline.target)}` : ""}`
-            : `${unavailableLabel} ／ ${result.unavailableReason ?? "予測値を算出できませんでした。"}`;
+          const showScore =
+            result.isApplicable && hasNumericValue(result.numericValue);
+          const target = result.timeline?.target
+            ? formatTimepoint(result.timeline.target)
+            : result.timeline?.kind === "concurrent"
+              ? "評価時点と同じ"
+              : "未記録";
+          const summary = showScore
+            ? `予測対象時点：${target}`
+            : result.isApplicable
+              ? (result.prediction ?? "予測値の記録なし")
+              : `${unavailableLabel} ／ ${result.unavailableReason ?? "予測値を算出できませんでした。"}`;
           return (
             <article key={result.ruleId}>
               <LiteratureResultDisclosure
                 name={result.ruleName}
                 summary={summary}
                 accent="bg-violet-600 dark:bg-violet-400"
+                trailing={
+                  showScore ? (
+                    <span className="min-w-24 max-w-[45%] shrink-0 rounded-md bg-violet-50 px-2.5 py-1.5 text-right sm:min-w-28 dark:bg-violet-950">
+                      <span className="mb-1 block text-xs font-medium text-violet-800 dark:text-violet-200">
+                        予測値
+                      </span>
+                      <NumericPredictionValue result={result} />
+                    </span>
+                  ) : undefined
+                }
               >
                 <div className="space-y-3 text-xs">
                   <p className="font-semibold text-violet-900 dark:text-violet-100">
