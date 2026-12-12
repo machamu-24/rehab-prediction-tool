@@ -25,7 +25,7 @@ export const BASIC_PATIENT_SECTION = "基本情報";
 
 export const PATIENT_FIELDS: SectionDef[] = [
   { section: BASIC_PATIENT_SECTION, fields: [
-    { key: "age",              label: "年齢",         type: "number", unit: "歳",  placeholder: "例: 72" },
+    { key: "age",              label: "年齢",         type: "number", unit: "歳",  placeholder: "1〜130" },
     { key: "sex",              label: "性別",         type: "select", options: ["男性", "女性"] },
     { key: "days_since_onset", label: "評価時点の発症後日数",   type: "number", unit: "日",  placeholder: "例: 14" },
     { key: "days_onset_to_admission", label: "発症から入院までの日数", type: "number", unit: "日", placeholder: "例: 17" },

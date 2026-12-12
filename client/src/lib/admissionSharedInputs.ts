@@ -3,6 +3,12 @@ import type { TimeQuery } from "@shared/literatureTimeline";
 
 type Inputs = Record<string, string | number | boolean | undefined>;
 
+/** The case form has one age. Older records may only have an admission age. */
+export function withSharedAge(inputs: Inputs): Inputs {
+  const age = inputs.age ?? inputs.admission_age;
+  return age === undefined ? inputs : { ...inputs, age, admission_age: age };
+}
+
 export function validAdmissionDay(value: unknown): number | undefined {
   if ((typeof value !== "number" && typeof value !== "string") || value === "") return;
   const day = Number(value);

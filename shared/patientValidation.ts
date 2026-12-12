@@ -11,12 +11,12 @@ const nonnegative = z.number().finite().min(0).optional();
 const flag = z.boolean().optional();
 
 export const patientInputsSchema = z.object({
-  age: score(0, 130), sex: z.enum(["男性", "女性"]).optional(),
+  age: measuredScore("age"), sex: z.enum(["男性", "女性"]).optional(),
   days_since_onset: score(0, 100000), days_post_stroke: score(0, 100000), days_onset_to_admission: score(0, 100000),
   months_since_onset: nonnegative,
   admission_albumin_g_dl: nonnegative, admission_brs_upper: measuredScore("admission_brs_upper"), stroke_onset_concurrent_disease: flag,
   admission_fim_total: measuredScore("admission_fim_total"), week3_fim_motor_total: measuredScore("week3_fim_motor_total"),
-  admission_age: score(0, 130), admission_bbs_score: measuredScore("admission_bbs_score"), admission_mmse_score: measuredScore("admission_mmse_score"),
+  admission_age: measuredScore("admission_age"), admission_bbs_score: measuredScore("admission_bbs_score"), admission_mmse_score: measuredScore("admission_mmse_score"),
   admission_fim_motor_total: measuredScore("admission_fim_motor_total"), admission_fim_cognitive_total: measuredScore("admission_fim_cognitive_total"), admission_fim_walk: measuredScore("admission_fim_walk"),
   admission_cba_score: measuredScore("admission_cba_score"), admission_care_level: measuredScore("admission_care_level"),
   admission_sit_up_independent: flag, admission_cognitive_impairment: flag, admission_spatial_neglect: flag,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase } from "../client/src/lib/admissionSharedInputs";
+import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase, withSharedAge } from "../client/src/lib/admissionSharedInputs";
 import { getRequiredPatientFields, getVisiblePatientSections, PATIENT_FIELDS } from "../client/src/lib/patientFields";
 import { groupSavedInputs } from "../client/src/lib/savedAssessment";
 import { withWalkingEligibilityInputs } from "../shared/patientInputAliases";
@@ -12,6 +12,36 @@ const query: TimeQuery = { kind: "future", evaluation: { value: 20, unit: "day",
 const later = { ...query, evaluation: { ...query.evaluation!, value: 75 } };
 const jenkin = { ...createStrokeWalkingRules(1)[0], id: 60019 } as LiteratureRule;
 const base = { admission_ward_type: "回復期リハビリテーション病棟", stroke_type: "脳梗塞", admission_age: 70, admission_bbs_score: 14, admission_independent_10m: false };
+
+describe("年齢の共通入力", () => {
+  it("上部の年齢を入院時年齢の文献ルールで使う", () => {
+    const rule = {
+      ...jenkin,
+      ruleType: "cutoff",
+      applyConditions: [],
+      ruleDefinition: {
+        type: "cutoff",
+        field: "admission_age",
+        fieldLabel: "入院時年齢",
+        operator: ">=",
+        threshold: 70,
+        positiveMessage: "基準に到達",
+        negativeMessage: "基準に届かない",
+      },
+    } satisfies LiteratureRule;
+    const input = { age: 72, admission_age: 68 };
+    const shared = withSharedAge(input);
+    expect(shared).toEqual({ age: 72, admission_age: 72 });
+    expect(evaluateRule(rule, shared)).toMatchObject({ status: "evaluated", isPositive: true });
+    expect(input.admission_age).toBe(68);
+  });
+
+  it("入院時年齢だけの過去データを表示し、上部で消した年齢を再補完しない", () => {
+    expect(withSharedAge({ admission_age: 68 })).toEqual({ age: 68, admission_age: 68 });
+    expect(withSharedAge({ age: "", admission_age: 68 })).toEqual({ age: "", admission_age: "" });
+    expect(withSharedAge({})).toEqual({});
+  });
+});
 
 describe("入院時の日数の共通入力", () => {
   it("測定時点を入院日数へ反映し、元の入力と予測対象日を変えない", () => {

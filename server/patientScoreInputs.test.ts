@@ -8,6 +8,8 @@ import { patientInputsSchema } from "../shared/patientValidation";
 import { PATIENT_FIELDS } from "../client/src/lib/patientFields";
 
 const ranges = [
+  ["age", 1, 130],
+  ["admission_age", 1, 130],
   ["bbs_score", 0, 56],
   ["fbs_score", 0, 56],
   ["admission_bbs_score", 0, 56],
@@ -84,6 +86,14 @@ describe("測定項目の入力範囲", () => {
       classifyPatientScoreInput(value, getPatientScoreRange("bbs_score")!)
     ).toBe("invalid")
   );
+
+  it("年齢には負数・0・小数・符号付き・指数表記を受け付けない", () => {
+    const range = getPatientScoreRange("age")!;
+    for (const value of ["-", "-1", "0", "18.5", "+18", "1e2", "131"]) {
+      expect(classifyPatientScoreInput(value, range)).toBe("invalid");
+    }
+    expect(omitInvalidPatientScores({ age: -1, admission_age: "18.5" })).toEqual({});
+  });
 
   it("古い下書きの範囲外値・未完成値を復元せず、0点・空欄・小数の歩行速度・負の変化量を保持する", () => {
     const draft = {

@@ -150,7 +150,7 @@ import {
   type FieldDef,
   type SectionDef,
 } from "@/lib/patientFields";
-import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase } from "@/lib/admissionSharedInputs";
+import { admissionSharedInputs, initiallyLinkAdmissionDays, switchAdmissionPhase, withSharedAge } from "@/lib/admissionSharedInputs";
 import { commonPatientInputField, COMMON_HEMIPARESIS_FIELD, LEGACY_UNILATERAL_FIELD } from "@shared/patientInputAliases";
 import {
   ASSESSMENT_PHASES,
@@ -168,10 +168,11 @@ type ScrollRequest = { kind: "summary" } | { kind: "input"; fields: Set<string> 
 const knownPatientFieldKeys = new Set(
   PATIENT_FIELDS.flatMap(section => section.fields.map(field => field.key))
 );
-const caseHeaderFields = new Set(["age", "sex"]);
+const caseHeaderFields = new Set(["age", "admission_age", "sex"]);
 const predictionToastOptions = { position: "bottom-right" } as const;
 
 function missingInputKey(key: string) {
+  if (key === "admission_age") return "age";
   return ONSET_DAY_ALIASES.some(alias => alias === key)
     ? ONSET_DAY_FIELD
     : commonPatientInputField(key);
@@ -785,7 +786,7 @@ export default function PredictPage() {
     { enabled: selectedOutcomeId !== null }
   );
   const daySynchronizationEnabled = !isDemoMode && !usesKoyamaTimeAxis(availableRules);
-  const admissionInputs = admissionSharedInputs(enteredInputs, timeContext, assessmentPhase, admissionDaysLinked && daySynchronizationEnabled);
+  const admissionInputs = withSharedAge(admissionSharedInputs(enteredInputs, timeContext, assessmentPhase, admissionDaysLinked && daySynchronizationEnabled));
   const inputs = hasKoyamaTimeAxis(availableRules)
     ? koyamaSharedInputs(admissionInputs, timeContext)
     : withCalculatedFimTotals(admissionInputs);
@@ -1153,8 +1154,9 @@ export default function PredictPage() {
             </p>
           </div>
         </div>
-        <div role="group" aria-label="文献照合の操作" className="ml-auto flex flex-wrap justify-end gap-2">
+        <div role="group" aria-label="文献照合の操作" className="ml-auto flex flex-wrap justify-end gap-1.5 sm:gap-2">
           <Button
+            className="max-sm:px-1.5 max-sm:text-xs max-sm:has-[>svg]:px-1.5"
             onClick={() => handlePredict(true)}
             disabled={
               isEvaluating ||
@@ -1169,17 +1171,27 @@ export default function PredictPage() {
               </>
             ) : (
               <>
-                <BookOpen className="size-4" />
+                <BookOpen aria-hidden="true" className="hidden size-4 sm:block" />
                 照合して履歴に保存
               </>
             )}
           </Button>
           <Button
             variant="outline"
+            className="max-sm:px-1.5 max-sm:text-xs"
             onClick={() => handlePredict(false)}
             disabled={isEvaluating || !selectedOutcomeId}
           >
             {previewMutation.isPending ? "照合中..." : "保存せず照合"}
+          </Button>
+          <Button
+            variant="outline"
+            className="max-sm:px-1.5 max-sm:text-xs max-sm:has-[>svg]:px-1.5"
+            onClick={handleReset}
+            disabled={isEvaluating}
+          >
+            <RefreshCw aria-hidden="true" className="hidden size-4 sm:block" />
+            リセット
           </Button>
         </div>
       </header>
@@ -1562,15 +1574,6 @@ export default function PredictPage() {
               </PatientSectionCard>
             );
           })}
-
-          <Button
-            variant="outline"
-            onClick={handleReset}
-            disabled={isEvaluating}
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            リセット
-          </Button>
         </div>
 
         {/* ---- 右カラム: 文献照合結果 ---- */}

@@ -1,5 +1,6 @@
 export type PatientScoreRange = Readonly<{ min: number; max: number }>;
 
+const age = { min: 1, max: 130 };
 const balance = { min: 0, max: 56 };
 const mmse = { min: 0, max: 30 };
 const cba = { min: 6, max: 30 };
@@ -8,6 +9,8 @@ const fimCognitive = { min: 5, max: 35 };
 const careLevel = { min: 0, max: 5 };
 
 const scoreRanges: Readonly<Record<string, PatientScoreRange>> = {
+  age,
+  admission_age: age,
   bbs_score: balance,
   fbs_score: balance,
   admission_bbs_score: balance,
