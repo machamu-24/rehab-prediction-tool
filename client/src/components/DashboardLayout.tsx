@@ -21,14 +21,13 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl, isLoginConfigured } from "@/const";
 import {
-  Activity,
-  BookOpen,
   ClipboardList,
+  FileSearch,
   History,
+  LibraryBig,
   LogOut,
   PanelLeft,
   Settings,
-  Stethoscope,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -36,9 +35,9 @@ import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: Activity,       label: "文献照合",     path: "/" },
+  { icon: FileSearch,     label: "文献照合",     path: "/" },
   { icon: History,        label: "照合履歴",     path: "/history" },
-  { icon: BookOpen,       label: "文献ルール管理", path: "/rules" },
+  { icon: LibraryBig,     label: "文献ルール管理", path: "/rules" },
   { icon: ClipboardList,  label: "アウトカム管理", path: "/outcomes" },
   ...(import.meta.env.VITE_DEMO_MODE === "true" ? [] : [{ icon: Settings, label: "接続・バックアップ", path: "/local" }]),
 ];
@@ -49,6 +48,7 @@ const DEFAULT_WIDTH = 214;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 400;
 const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
+const APP_ICON_URL = `${import.meta.env.BASE_URL}rehabpredict-icon.svg`;
 
 export default function DashboardLayout({
   children,
@@ -141,9 +141,11 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="h-7 w-7 rounded-lg bg-sidebar-primary flex items-center justify-center shrink-0">
-                    <Stethoscope className="h-4 w-4 text-sidebar-primary-foreground" />
-                  </div>
+                  <img
+                    src={APP_ICON_URL}
+                    alt=""
+                    className="size-7 shrink-0 rounded-[23%] outline -outline-offset-1 outline-white/30"
+                  />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-sidebar-foreground truncate leading-tight">
                       RehabPredict
@@ -170,7 +172,7 @@ function DashboardLayoutContent({
                       tooltip={item.label}
                       className="h-10 transition-all font-normal"
                     >
-                      <item.icon className={`h-4 w-4 ${isActive ? "text-sidebar-primary" : "text-sidebar-foreground/70"}`} />
+                      <item.icon aria-hidden="true" className={`h-4 w-4 ${isActive ? "text-sidebar-primary" : "text-sidebar-foreground/70"}`} />
                       <span className={isActive ? "font-medium" : ""}>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -245,9 +247,7 @@ function DashboardLayoutContent({
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-9 w-9 rounded-lg" />
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded bg-primary flex items-center justify-center">
-                  <Stethoscope className="h-3.5 w-3.5 text-primary-foreground" />
-                </div>
+                <img src={APP_ICON_URL} alt="" className="size-6 shrink-0" />
                 <span className="text-sm font-medium text-foreground">
                   {activeMenuItem?.label ?? "RehabPredict"}
                 </span>

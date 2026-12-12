@@ -44,7 +44,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertTriangle,
-  BookOpen,
+  LibraryBig,
   Calculator,
   CheckCircle2,
   Edit2,
@@ -629,7 +629,7 @@ export default function RulesPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-            <BookOpen className="h-5 w-5 text-primary-foreground" />
+            <LibraryBig aria-hidden="true" className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-xl font-bold">文献ルール管理</h1>
@@ -661,7 +661,7 @@ export default function RulesPage() {
       ) : rules?.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="py-12 text-center text-muted-foreground">
-            <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-30" />
+            <LibraryBig aria-hidden="true" className="h-10 w-10 mx-auto mb-3 opacity-30" />
             <p>文献ルールが登録されていません</p>
             <Button variant="outline" className="mt-4" onClick={openCreate}>
               最初のルールを登録する

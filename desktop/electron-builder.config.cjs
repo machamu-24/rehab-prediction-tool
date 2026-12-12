@@ -16,7 +16,6 @@ module.exports = {
   directories: {
     app: "dist/desktop/app",
     output: "dist/installers",
-    buildResources: "desktop/assets",
   },
   files: [
     "main.cjs",
@@ -37,7 +36,7 @@ module.exports = {
     /^[~^]/,
     ""
   ),
-  icon: "desktop/assets/icon.png",
+  icon: "client/public/rehabpredict-icon.svg",
   electronFuses: {
     runAsNode: false,
     enableNodeOptionsEnvironmentVariable: false,

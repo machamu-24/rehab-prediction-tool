@@ -62,9 +62,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import {
-  Activity,
   AlertCircle,
   BookOpen,
+  FileSearch,
   CornerUpLeft,
   ChevronRight,
   Info,
@@ -1129,7 +1129,7 @@ export default function PredictPage() {
       <header className="sticky top-14 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background py-2 md:top-0">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary">
-            <Activity aria-hidden="true" className="size-5 text-primary-foreground" />
+            <FileSearch aria-hidden="true" className="size-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-lg font-bold text-foreground">文献照合</h1>
@@ -1565,7 +1565,7 @@ export default function PredictPage() {
           {!result ? (
             <Card className="h-64 flex items-center justify-center border-dashed">
               <div className="text-center text-muted-foreground">
-                <Activity className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <FileSearch aria-hidden="true" className="h-10 w-10 mx-auto mb-3 opacity-30" />
                 <p className="text-sm">
                   患者情報を入力して文献と照合してください
                 </p>
