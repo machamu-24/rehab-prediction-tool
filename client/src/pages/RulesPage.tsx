@@ -718,15 +718,20 @@ export default function RulesPage() {
                         </div>
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-3 mt-1.5 text-xs text-muted-foreground">
+                    <div className="mt-1.5 flex flex-wrap items-baseline gap-3 text-xs text-muted-foreground">
                       {r.accuracy != null && <span>正確度: <strong>{(r.accuracy <= 1 ? r.accuracy * 100 : r.accuracy).toFixed(1)}%</strong></span>}
                       {r.sensitivity != null && <span>感度: <strong>{(r.sensitivity <= 1 ? r.sensitivity * 100 : r.sensitivity).toFixed(1)}%</strong></span>}
                       {r.specificity != null && <span>特異度: <strong>{(r.specificity <= 1 ? r.specificity * 100 : r.specificity).toFixed(1)}%</strong></span>}
                       {r.auc         && <span>AUC: <strong>{r.auc.toFixed(2)}</strong></span>}
                       {r.sourceUrl && (
-                        <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer"
-                          className="text-primary hover:underline flex items-center gap-1">
-                          <ExternalLink className="h-3 w-3" />PubMed/文献リンク
+                        <a
+                          href={r.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-200 dark:hover:text-blue-100 dark:focus-visible:outline-blue-300"
+                        >
+                          <ExternalLink aria-hidden="true" className="size-3 shrink-0" />
+                          PubMed/文献リンク
                         </a>
                       )}
                     </div>
