@@ -61,8 +61,11 @@ describe("自動計算できないノモグラムの原文参照", () => {
     expect(reference).toEqual(before);
     const html = renderToStaticMarkup(createElement(LiteratureResults, { results: output.results }));
     expect(html).toContain("参考文献（原文確認）");
-    expect(html).toContain("原文のノモグラムを確認する");
-    expect(html).toContain(reference.sourceUrl);
+    const sourceLink = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g)?.find(
+      link => link.includes(`href="${reference.sourceUrl}"`)
+    );
+    expect(sourceLink).toContain("原文のノモグラムを確認する");
+    expect(sourceLink).toContain(reference.source);
     expect(html).toContain("予測値・確率は算出していません");
     expect(html).toContain("対象患者に適用できるとは限りません");
     expect(html).not.toContain("約70%");

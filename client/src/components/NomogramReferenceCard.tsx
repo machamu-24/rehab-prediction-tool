@@ -1,9 +1,10 @@
 import type { RuleEvaluationResult } from "@shared/ruleEngine";
 import { getExclusionReasonLabel } from "@shared/resultStatus";
 import { TimelineSummary } from "@/components/LiteratureTimeline";
+import { LiteratureSource } from "@/components/LiteratureSource";
 import { PATIENT_FIELDS } from "@/lib/patientFields";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, ExternalLink } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import type { ReactNode } from "react";
 
 type ReferenceResult = Pick<RuleEvaluationResult, "ruleName"> &
@@ -73,14 +74,13 @@ export function NomogramReferenceCard({
       <TimelineSummary definition={{ timeline: result.timeline }} />
       {result.timeMatch && <p className="text-xs text-muted-foreground">{result.timeMatch.reason}</p>}
       <p className="text-xs">予測値・確率は算出していません。対象集団・評価時点・予測対象時点を確認し、原文のノモグラムを参照してください。</p>
-      <div className="text-xs space-y-1">
-        {result.source && <p className="text-muted-foreground">{result.source}</p>}
-        {result.sourceUrl ? (
-          <a href={result.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-            原文のノモグラムを確認する <ExternalLink className="h-3 w-3" />
-          </a>
-        ) : <p className="text-muted-foreground">原文URLは未登録です。文献情報から原文を確認してください。</p>}
-      </div>
+      <LiteratureSource
+        source={result.source}
+        sourceUrl={result.sourceUrl}
+        ruleName={result.ruleName}
+        action="原文のノモグラムを確認する"
+        missingUrlNote="原文URLは未登録です。文献情報から原文を確認してください。"
+      />
     </div>
   );
 }

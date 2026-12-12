@@ -71,7 +71,11 @@ describe("数値アウトカムの照合結果UI", () => {
     expect(html).not.toMatch(/<details[^>]*\bopen[=> ]/);
     expect(html).toContain("切片: 33.04");
     expect(html).toContain("70 × -0.34");
-    expect(html).toContain(rule.sourceUrl);
+    const sourceLink = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g)?.find(
+      link => link.includes(`href="${rule.sourceUrl}"`)
+    );
+    expect(sourceLink).toContain("原著を読む");
+    expect(sourceLink).toContain(rule.source);
     expect(html).toContain("文献の要点・適用対象");
     expect(output.consensus.totalEligible).toBe(0);
   });

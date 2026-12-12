@@ -209,6 +209,34 @@ describe("参考結果の表示分類", () => {
     expect(html.match(/style="width:25%"><span[^>]*>1<\/span>/g)).toHaveLength(4);
   });
 
+  it("文献詳細の出典全体を原著リンクにし、URL未登録の出典はテキストで表示する", () => {
+    const citation = "架空の検証用文献";
+    const url = "https://example.com/article";
+    const rule = {
+      id: 1, name: "検証用カットオフ", source: citation, sourceUrl: url,
+      evidenceLevel: "Other", ruleType: "cutoff", isActive: true, consensusEligible: true,
+      applyConditions: [],
+      ruleDefinition: {
+        type: "cutoff", field: "bbs_score", fieldLabel: "BBS", operator: ">=",
+        threshold: 20, positiveMessage: "支持", negativeMessage: "困難",
+      },
+    } as LiteratureRule;
+    for (const values of [{ bbs_score: 30 }, {}]) {
+      const { results } = runEngine([rule], values);
+      const html = renderToStaticMarkup(createElement(LiteratureResults, { results }));
+      const links = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
+      expect(links).toHaveLength(1);
+      expect(links[0]).toContain(`href="${url}"`);
+      expect(links[0]).toContain(citation);
+      expect(links[0]).toContain("原著を読む");
+    }
+    const { results } = runEngine([{ ...rule, sourceUrl: null }], { bbs_score: 30 });
+    const html = renderToStaticMarkup(createElement(LiteratureResults, { results }));
+    expect(html).toContain(citation);
+    expect(html).toContain("原著URL未登録");
+    expect(html).not.toMatch(/<a\b/);
+  });
+
   it("FIMなどの連続値アウトカムは専用の数値予測表示を維持する", () => {
     expect(
       getResultDisplayStatus({

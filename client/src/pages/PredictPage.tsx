@@ -67,7 +67,6 @@ import {
   BookOpen,
   CornerUpLeft,
   ChevronRight,
-  ExternalLink,
   Info,
   Lightbulb,
   RefreshCw,
@@ -76,6 +75,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PatientSectionCard } from "@/components/PatientSectionCard";
 import { LiteratureResultDisclosure } from "@/components/LiteratureResultDisclosure";
+import { LiteratureSource } from "@/components/LiteratureSource";
 
 // 3状態トグルコンポーネント（項目ごとに選択肢を明示できる）
 function TriStateToggle({
@@ -443,8 +443,8 @@ function RuleResultCard({
               <p>不足項目を評価・入力すると、再照合できます。</p>
             )}
             {result.timeline && <TimelineSummary definition={{ timeline: result.timeline }} />}
-            {result.sourceUrl && <a href={result.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-primary underline">原著を確認</a>}
             {missingInputAction}
+            <LiteratureSource source={result.source} sourceUrl={result.sourceUrl} ruleName={result.ruleName} />
           </div>
         )}
       </LiteratureResultDisclosure>
@@ -580,23 +580,7 @@ function RuleResultCard({
             )}
           </div>
         )}
-        {/* 文献リンク */}
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-3 w-3 text-muted-foreground shrink-0" />
-          <span className="text-xs text-muted-foreground">
-            {result.source}
-          </span>
-          {result.sourceUrl && (
-            <a
-              href={result.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline shrink-0"
-            >
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-        </div>
+        <LiteratureSource source={result.source} sourceUrl={result.sourceUrl} ruleName={result.ruleName} />
       </div>
     </LiteratureResultDisclosure>
   );

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { TimelineSummary } from "@/components/LiteratureTimeline";
 import { LiteratureResultDisclosure } from "@/components/LiteratureResultDisclosure";
+import { LiteratureSource } from "@/components/LiteratureSource";
 import type { ReactNode } from "react";
 
 export type NumericPredictionResult = Pick<
@@ -210,31 +211,12 @@ export function NumericPredictionResults({
                       </p>
                     )}
                   </div>
-                  {(result.source || result.sourceUrl) && (
-                    <div className="space-y-1">
-                      <p className="font-semibold">出典</p>
-                      {result.source && (
-                        <p className="text-muted-foreground break-words">
-                          {result.source}
-                        </p>
-                      )}
-                      {result.sourceUrl && (
-                        <a
-                          className="text-primary underline"
-                          href={result.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          原著を確認
-                        </a>
-                      )}
-                      {result.evidenceLevel && (
-                        <p className="text-muted-foreground">
-                          研究デザイン：{result.evidenceLevel}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  {(result.source || result.sourceUrl) &&
+                    result.evidenceLevel && (
+                      <p className="text-muted-foreground">
+                        研究デザイン：{result.evidenceLevel}
+                      </p>
+                    )}
                   {result.savedDefinition != null && (
                     <details>
                       <summary className="cursor-pointer">
@@ -252,6 +234,11 @@ export function NumericPredictionResults({
                       </pre>
                     </details>
                   )}
+                  <LiteratureSource
+                    source={result.source}
+                    sourceUrl={result.sourceUrl}
+                    ruleName={result.ruleName}
+                  />
                 </div>
               </LiteratureResultDisclosure>
             </article>
