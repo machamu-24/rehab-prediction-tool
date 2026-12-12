@@ -218,11 +218,11 @@ const RULE_STATUS_STYLES: Record<
   },
   reference: {
     label: "参考結果",
-    border: "border-slate-200 dark:border-slate-700",
-    bg: "bg-slate-50 dark:bg-slate-900",
-    text: "text-slate-900 dark:text-slate-100",
-    badge: "border-slate-300 bg-slate-100 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
-    swatch: "bg-[#525960] dark:bg-[#b8c0c9]",
+    border: "border-amber-300 dark:border-amber-700",
+    bg: "bg-amber-100 dark:bg-amber-950",
+    text: "text-amber-950 dark:text-amber-100",
+    badge: "border-amber-400 bg-amber-200 text-amber-950 dark:border-amber-600 dark:bg-amber-900 dark:text-amber-100",
+    swatch: "bg-amber-700 dark:bg-amber-400",
   },
   supports: {
     label: "目標アウトカムを支持",
