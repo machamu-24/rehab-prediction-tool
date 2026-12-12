@@ -47,7 +47,6 @@ const PREVIOUS_DEFAULT_WIDTH = 260;
 const DEFAULT_WIDTH = 214;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 400;
-const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
 const APP_ICON_URL = `${import.meta.env.BASE_URL}rehabpredict-icon.svg`;
 
 export default function DashboardLayout({
@@ -93,7 +92,7 @@ function DashboardLayoutContent({
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
-  const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
+  const { state, toggleSidebar, isMobile, openMobile, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -131,29 +130,26 @@ function DashboardLayoutContent({
         <Sidebar collapsible="icon" className="border-r-0" disableTransition={isResizing}>
           {/* ---- ヘッダー ---- */}
           <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
-            <div className="flex items-center gap-3 px-2 w-full">
+            <div className="flex w-full items-center gap-3 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
               <button
+                type="button"
                 onClick={toggleSidebar}
                 className="h-8 w-8 flex items-center justify-center hover:bg-sidebar-accent rounded-lg transition-colors focus:outline-none shrink-0"
                 aria-label="Toggle navigation"
+                aria-expanded={isMobile ? openMobile : !isCollapsed}
               >
                 <PanelLeft className="h-4 w-4 text-sidebar-foreground/60" />
               </button>
-              {!isCollapsed && (
+              {(isMobile || !isCollapsed) && (
                 <div className="flex items-center gap-2 min-w-0">
                   <img
                     src={APP_ICON_URL}
                     alt=""
                     className="size-7 shrink-0 rounded-[23%] outline -outline-offset-1 outline-white/30"
                   />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-sidebar-foreground truncate leading-tight">
-                      RehabPredict
-                    </p>
-                    <p className="text-xs text-sidebar-foreground/60 truncate leading-tight">
-                      {IS_DEMO_MODE ? "静的デモ版" : "文献ベース予後支援ツール"}
-                    </p>
-                  </div>
+                  <p className="truncate text-xs font-bold leading-tight text-sidebar-foreground">
+                    RehabPredict
+                  </p>
                 </div>
               )}
             </div>
