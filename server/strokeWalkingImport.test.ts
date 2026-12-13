@@ -8,6 +8,9 @@ let store: SqliteStore;
 afterEach(() => { vi.restoreAllMocks(); store?.close(); });
 const setup = () => {
   store = new SqliteStore(":memory:", seed);
+  // Exercise the insert-only migration with a database from before these papers
+  // were added, independently of revisions to the distributed rules.
+  store.db.exec("DELETE FROM literature_rules WHERE sourceUrl IN ('https://doi.org/10.3138/ptc-2019-0090','https://doi.org/10.2340/jrm.v58.45663','https://doi.org/10.31662/jmaj.2024-0212','https://doi.org/10.11336/jjcrs.17.24')");
   store.db.prepare("INSERT INTO predictions(patientInputs,outcomeId,caseId,notes) VALUES (?,?,?,?)").run("{}", 1, "IMPORT-TEST", "existing-history");
   return store.db.prepare("SELECT * FROM predictions").all();
 };
@@ -16,8 +19,6 @@ describe("SQLiteへの歩行文献追加", () => {
   it("dry-runは追加せず、適用後は同じIDで再実行でき、既存文献・履歴を保持する", () => {
     const history = setup();
     const before = store.db.prepare("SELECT * FROM literature_rules ORDER BY id").all();
-    // This test remains valid after these papers are included in the distribution.
-    store.db.exec("DELETE FROM literature_rules WHERE sourceUrl IN ('https://doi.org/10.3138/ptc-2019-0090','https://doi.org/10.2340/jrm.v58.45663','https://doi.org/10.31662/jmaj.2024-0212','https://doi.org/10.11336/jjcrs.17.24')");
     const original = store.getAllRules();
     expect(importStrokeWalkingRules(store).added).toBe(0);
     expect(store.getAllRules()).toHaveLength(original.length);
@@ -28,7 +29,7 @@ describe("SQLiteへの歩行文献追加", () => {
     expect(repeat.models.map(model => model.id)).toEqual(applied.models.map(model => model.id));
     const originalIds = new Set(original.map(rule => rule.id));
     expect(store.db.prepare("SELECT * FROM literature_rules ORDER BY id").all().filter(row => originalIds.has(Number(row.id))))
-      .toEqual(before.filter(row => originalIds.has(Number(row.id))));
+      .toEqual(before);
     expect(store.db.prepare("SELECT * FROM predictions").all()).toEqual(history);
   });
 
@@ -44,7 +45,6 @@ describe("SQLiteへの歩行文献追加", () => {
 
   it("同じDOIの別名登録を重複追加せず、途中失敗は全件ロールバックする", () => {
     setup();
-    store.db.exec("DELETE FROM literature_rules WHERE sourceUrl IN ('https://doi.org/10.3138/ptc-2019-0090','https://doi.org/10.2340/jrm.v58.45663','https://doi.org/10.31662/jmaj.2024-0212','https://doi.org/10.11336/jjcrs.17.24')");
     const before = store.db.prepare("SELECT * FROM literature_rules ORDER BY id").all();
     const create = store.createRule.bind(store);
     let calls = 0;

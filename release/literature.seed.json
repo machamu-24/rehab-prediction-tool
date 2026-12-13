@@ -1,9 +1,9 @@
 {
-  "checksum": "e4a92d6d760a3e582522b9db77036bf4df6bef38c7bb2ae091fafa83ed4e451e",
+  "checksum": "ec432b6ce0d3bfb875326183e75ab0d8b64b0b21720544506b91145d12e91950",
   "payload": {
     "format": "rehab-literature-seed",
     "version": 1,
-    "exportedAt": "2026-11-11T10:39:25.781Z",
+    "exportedAt": "2026-12-13T10:48:17.292Z",
     "tables": {
       "outcomes": [
         {
@@ -1537,9 +1537,9 @@
           "applyConditions": [
             {
               "field": "walking_status",
-              "label": "入院時非歩行者（5MWTを補助なしで完遂不可）",
+              "operator": "==",
               "value": "非歩行",
-              "operator": "=="
+              "label": "入院時非歩行者（5MWTを補助なしで完遂不可）"
             }
           ],
           "ruleDefinition": {
@@ -1718,10 +1718,10 @@
           "specificity": null,
           "auc": null,
           "consensusEligible": 0,
-          "isActive": 1,
+          "isActive": 0,
           "sortOrder": 28,
-          "createdAt": "2026-05-11 09:13:16",
-          "updatedAt": "2026-10-07 11:19:43"
+          "createdAt": "2026-05-11T09:13:16.000Z",
+          "updatedAt": "2026-12-12T10:46:15.001Z"
         },
         {
           "id": 60011,
@@ -3519,23 +3519,15 @@
                 "unit": "day",
                 "precision": "mean",
                 "originalText": "Within one week of admission; mean 36.7 days from onset to admission",
-                "basis": "Methods p.25、Results p.26。入棟時平均であり、1週の評価窓を発症起点の固定範囲には変換しない。"
+                "basis": "Methods p.25、Results p.26。36.7±13.5と記載。"
               },
               "target": {
                 "value": null,
                 "unit": "day",
                 "precision": "unknown",
                 "originalText": "At discharge from inpatient rehabilitation",
-                "basis": "退院時。個人ごとに異なるため固定日・適用日数範囲を設定しない。"
+                "basis": "退院時。在院日数は120.0±48.8と記載。"
               }
-            },
-            "evidenceReview": {
-              "status": "checked",
-              "sourceUrl": "https://doi.org/10.11336/jjcrs.17.24",
-              "location": "Methods pp.25–26、Figure 1 p.27、Results pp.26–28、Limitations p.31",
-              "reason": "図の全6終端と境界・人数を目視照合。同数の非自立分類を保持し、回帰AUCを決定木へ転用しない。",
-              "reviewedAt": "2026-11-11",
-              "revision": "stroke-walking-primary-source-2026-11-11-v1"
             },
             "study": {
               "year": 2026,
@@ -3559,7 +3551,7 @@
           "isActive": 1,
           "sortOrder": 54,
           "createdAt": "2026-11-11T10:39:21.437Z",
-          "updatedAt": "2026-11-11T10:39:21.437Z"
+          "updatedAt": "2026-11-12T10:52:16.693Z"
         },
         {
           "id": 60025,
@@ -3714,23 +3706,15 @@
                 "unit": "day",
                 "precision": "mean",
                 "originalText": "Within one week of admission; mean 36.7 days from onset to admission",
-                "basis": "Methods p.25、Results p.26。入棟時平均であり、1週の評価窓を発症起点の固定範囲には変換しない。"
+                "basis": "Methods p.25、Results p.26。36.7±13.5と記載あり。"
               },
               "target": {
                 "value": null,
                 "unit": "day",
                 "precision": "unknown",
                 "originalText": "At discharge from inpatient rehabilitation",
-                "basis": "退院時。個人ごとに異なるため固定日・適用日数範囲を設定しない。"
+                "basis": "退院時。在院日数120.9±48.8と記載あり。"
               }
-            },
-            "evidenceReview": {
-              "status": "checked",
-              "sourceUrl": "https://doi.org/10.11336/jjcrs.17.24",
-              "location": "Methods pp.25–26、Figure 2 p.28、Results pp.26–28、Limitations p.31",
-              "reason": "図の全6終端と境界・人数を目視照合。同数の非自立分類を保持し、回帰AUCを決定木へ転用しない。",
-              "reviewedAt": "2026-11-11",
-              "revision": "stroke-walking-primary-source-2026-11-11-v1"
             },
             "study": {
               "year": 2026,
@@ -3754,7 +3738,7 @@
           "isActive": 1,
           "sortOrder": 55,
           "createdAt": "2026-11-11T10:39:21.438Z",
-          "updatedAt": "2026-11-11T10:39:21.438Z"
+          "updatedAt": "2026-11-12T10:54:36.492Z"
         }
       ]
     }
