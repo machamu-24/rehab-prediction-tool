@@ -51,6 +51,22 @@ exports.runDesktopSelfTest = async ({
   assert.equal(preferences.contextIsolation, true);
   assert.equal(preferences.sandbox, true);
   assert.equal(new URL(window.webContents.getURL()).origin, base);
+  const fullScreen = await window.webContents.executeJavaScript(`
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("No native fullscreen state")), 5000);
+      try {
+        const stop = window.rehabDesktopWindow.watchFullScreen(state => {
+          clearTimeout(timer);
+          stop();
+          resolve(state);
+        });
+      } catch (error) {
+        clearTimeout(timer);
+        reject(error);
+      }
+    })
+  `);
+  assert.equal(fullScreen, false);
   const outcomes = await call("outcomes.list");
   const rules = await call("rules.list", {});
   assert.equal(outcomes.length, manifest.counts.outcomes);
@@ -111,6 +127,17 @@ exports.runDesktopSelfTest = async ({
     };
     const preview = await call("predict.preview", input, true);
     assert.ok(Array.isArray(preview.results));
+    assert.deepEqual(await call("history.list", { limit: 20, offset: 0 }), []);
+    const disposable = await call(
+      "predict.run",
+      { ...input, caseId: "TEST-DESKTOP-DELETE" },
+      true
+    );
+    assert.ok(disposable.predictionId > 0);
+    assert.deepEqual(
+      await call("history.delete", { id: disposable.predictionId }, true),
+      { success: true }
+    );
     assert.deepEqual(await call("history.list", { limit: 20, offset: 0 }), []);
     const saved = await call("predict.run", input, true);
     assert.ok(saved.predictionId > 0);
@@ -195,6 +222,8 @@ exports.runDesktopSelfTest = async ({
     runtimeBundled: true,
     tokenRequired: true,
     rendererIsolated: true,
+    windowControlsReady: true,
+    historyDeletionVerified: phase === "fresh",
     backupRestored: true,
   };
 };
