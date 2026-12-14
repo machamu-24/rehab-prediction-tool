@@ -19,6 +19,7 @@ module.exports = {
   },
   files: [
     "main.cjs",
+    "preload.cjs",
     "self-test.cjs",
     "backend.mjs",
     "package.json",

@@ -380,6 +380,13 @@ export async function callDemoProcedure(path: string, input: unknown) {
         results: state.predictionResults.filter((result) => result.predictionId === id),
       };
     }
+    case "history.delete":
+      return withState((state) => {
+        const { id } = input as { id: number };
+        state.predictions = state.predictions.filter((prediction) => prediction.id !== id);
+        state.predictionResults = state.predictionResults.filter((result) => result.predictionId !== id);
+        return { success: true };
+      });
     case "history.updateOutcome":
       return withState((state) => {
         const { id, actualOutcome, notes } = input as {

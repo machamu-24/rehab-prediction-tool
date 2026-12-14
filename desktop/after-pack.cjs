@@ -10,6 +10,7 @@ module.exports = async context => {
   const archive = path.join(resources, "app.asar");
   const roots = new Set([
     "main.cjs",
+    "preload.cjs",
     "self-test.cjs",
     "backend.mjs",
     "package.json",

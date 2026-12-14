@@ -25,7 +25,7 @@ import { NomogramReferenceCard } from "@/components/NomogramReferenceCard";
 import { SavedInputsTable } from "@/components/SavedInputsTable";
 import { savedDateLabel, savedPhaseLabel } from "@/lib/savedAssessment";
 import { useLocation } from "wouter";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ASSESSMENT_PHASES } from "@shared/assessment";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -63,6 +72,7 @@ import {
   Edit2,
   BookOpen,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -122,9 +132,11 @@ const CONSENSUS_LABELS = {
 function PredictionRow({
   pred,
   outcomeName,
+  onDelete,
 }: {
   pred: PredictionRecord;
   outcomeName: string;
+  onDelete: (trigger: HTMLButtonElement) => void;
 }) {
   const [, navigate] = useLocation();
   const [open, setOpen] = useState(false);
@@ -318,11 +330,23 @@ function PredictionRow({
                   結果を読み込めませんでした: {detailError.message}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
-                {pred.engineVersion
-                  ? `保存時の計算版: ${pred.engineVersion}。以下は保存時点の結果です。`
-                  : "旧履歴：計算版・ルール定義の記録はありません。"}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {pred.engineVersion
+                    ? `保存時の計算版: ${pred.engineVersion}。以下は保存時点の結果です。`
+                    : "旧履歴：計算版・ルール定義の記録はありません。"}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto text-destructive hover:text-destructive"
+                  onClick={event => onDelete(event.currentTarget)}
+                >
+                  <Trash2 aria-hidden="true" />
+                  この履歴を削除
+                </Button>
+              </div>
               {detail?.prediction && (
                 <section className="space-y-3" aria-label="保存された入力値">
                   <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -696,26 +720,41 @@ export default function HistoryPage() {
   const [search, setSearch] = useState("");
   const [caseDraft, setCaseDraft] = useState("");
   const [caseFilter, setCaseFilter] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<PredictionRecord | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
   const filters = {
     outcomeId: outcomeFilter ? Number(outcomeFilter) : undefined,
     search: search || undefined,
     caseId: caseFilter || undefined,
   };
+  const listInput = { limit: pageSize + 1, offset: page * pageSize, ...filters };
   const { data: outcomes } = trpc.outcomes.list.useQuery();
   const {
     data: pageData,
     isLoading,
     error,
     refetch,
-  } = trpc.history.list.useQuery({
-    limit: pageSize + 1,
-    offset: page * pageSize,
-    ...filters,
-  });
+  } = trpc.history.list.useQuery(listInput);
   const predictions = pageData?.slice(0, pageSize);
   const hasNext = (pageData?.length ?? 0) > pageSize;
   const utils = trpc.useUtils();
   const [isExporting, setIsExporting] = useState(false);
+  const deleteMutation = trpc.history.delete.useMutation({
+    onSuccess: async (_, { id }) => {
+      await utils.history.list.invalidate();
+      if (page > 0 && utils.history.list.getData(listInput)?.length === 0) {
+        setPage(page - 1);
+      }
+      setDeleteTarget(null);
+      await Promise.all([
+        utils.history.get.invalidate({ id }),
+        utils.history.exportCsv.invalidate(),
+        utils.history.exportDetailedCsv.invalidate(),
+      ]);
+      toast.success("照合履歴を削除しました");
+    },
+  });
 
   const outcomeName = (id: number) =>
     outcomes?.find(o => o.id === id)?.name ?? `ID:${id}`;
@@ -752,7 +791,7 @@ export default function HistoryPage() {
             <History className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-xl font-bold">照合履歴</h1>
+            <h1 ref={historyHeading} tabIndex={-1} className="text-xl font-bold">照合履歴</h1>
             <p className="text-sm text-muted-foreground">
               過去の文献照合結果と実績を管理します
             </p>
@@ -969,6 +1008,11 @@ export default function HistoryPage() {
               key={p.id}
               pred={p}
               outcomeName={outcomeName(p.outcomeId)}
+              onDelete={trigger => {
+                deleteTrigger.current = trigger;
+                deleteMutation.reset();
+                setDeleteTarget(p);
+              }}
             />
           ))}
         </div>
@@ -992,6 +1036,51 @@ export default function HistoryPage() {
           次のページ
         </Button>
       </div>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={open => {
+          if (!open && !deleteMutation.isPending) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (deleteTrigger.current?.isConnected) deleteTrigger.current.focus();
+            else historyHeading.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>照合履歴 #{deleteTarget?.id} を削除しますか？</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && (
+                <>
+                  {deleteTarget.caseId && `症例 ${deleteTarget.caseId} ／ `}
+                  {savedDateLabel(deleteTarget)}の履歴です。
+                </>
+              )}
+              保存した入力値、文献ごとの照合結果、実績、メモが削除されます。この操作は取り消せません。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteMutation.error && (
+            <p role="alert" className="text-sm text-destructive">
+              削除できませんでした。{deleteMutation.error.message}
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>キャンセル</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={!deleteTarget || deleteMutation.isPending}
+              onClick={() => {
+                if (deleteTarget) deleteMutation.mutate({ id: deleteTarget.id });
+              }}
+            >
+              {deleteMutation.isPending ? "削除中…" : "削除する"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

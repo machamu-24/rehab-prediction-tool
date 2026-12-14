@@ -137,6 +137,30 @@ describe("SQLiteでの保存と移行", () => {
     expect(s.getPredictionResultsByPredictionId(id)).toEqual(before);
     expect(s.getAllPredictions()[0].resultCount).toBe(1);
   });
+  it("選択した履歴と個別結果だけを削除し、途中失敗では両方を保持する", async () => {
+    const s = getStore();
+    const rule = s.getAllRules()[0];
+    const detail = { ...result, ruleId: rule.id, ruleSnapshot: rule };
+    const deletedId = s.savePredictionWithResults({ ...sample, caseId: "DELETE-TEST" }, [detail]);
+    const keptId = s.savePredictionWithResults({ ...sample, caseId: "KEEP-TEST" }, [detail]);
+    const legacyId = s.savePredictionWithResults({ ...sample, caseId: "LEGACY-TEST" }, []);
+    const history = caller().history;
+
+    s.db.exec("CREATE TRIGGER fail_delete BEFORE DELETE ON predictions BEGIN SELECT RAISE(ABORT, 'delete failed'); END");
+    await expect(history.delete({ id: deletedId })).rejects.toThrow("delete failed");
+    expect((await history.get({ id: deletedId })).results).toHaveLength(1);
+    s.db.exec("DROP TRIGGER fail_delete");
+
+    await expect(history.delete({ id: deletedId })).resolves.toEqual({ success: true });
+    await expect(history.delete({ id: deletedId })).resolves.toEqual({ success: true });
+    await history.delete({ id: legacyId });
+    await expect(history.get({ id: deletedId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(s.getPredictionResultsByPredictionId(deletedId)).toEqual([]);
+    expect((await history.list({})).map(record => record.id)).toEqual([keptId]);
+    expect((await history.get({ id: keptId })).results).toHaveLength(1);
+    expect((await history.exportDetailedCsv({})).csv).not.toContain("DELETE-TEST");
+    expect(s.getRuleById(rule.id)).toEqual(rule);
+  });
   it("0・false・日本語・JSONと実績評価日を保持する", () => {
     const s = getStore();
     const id = s.savePredictionWithResults(

@@ -43,7 +43,7 @@ if (
   )
 )
   throw new Error("デスクトップ版に不要なDB／開発サーバーが混入しました");
-for (const file of ["main.cjs", "self-test.cjs"])
+for (const file of ["main.cjs", "preload.cjs", "self-test.cjs"])
   await fs.copyFile(path.join("desktop", file), path.join(appDir, file));
 await fs.cp("dist/public", path.join(appDir, "public"), {
   recursive: true,

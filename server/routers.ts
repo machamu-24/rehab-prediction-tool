@@ -33,6 +33,7 @@ import {
   savePredictionWithResults,
   getAllPredictions,
   getPredictionById,
+  deletePrediction,
   updatePredictionOutcome,
   getPredictionResultsByPredictionId,
 } from "./db";
@@ -378,6 +379,13 @@ export const appRouter = router({
           });
         const results = await getPredictionResultsByPredictionId(input.id);
         return { prediction, results };
+      }),
+
+    delete: publicProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ input }) => {
+        await deletePrediction(input.id);
+        return { success: true };
       }),
 
     updateOutcome: publicProcedure

@@ -488,6 +488,12 @@ export class SqliteStore {
       id,
     ]);
   }
+  deletePrediction(id: number) {
+    this.transaction(() => {
+      this.db.prepare("DELETE FROM prediction_results WHERE predictionId=?").run(id);
+      this.db.prepare("DELETE FROM predictions WHERE id=?").run(id);
+    });
+  }
   updatePredictionOutcome(
     id: number,
     actualOutcome: ActualOutcome,

@@ -71,6 +71,9 @@ export async function getAllPredictions(
 export async function getPredictionById(id: number) {
   return getStore().getPredictionById(id);
 }
+export async function deletePrediction(id: number) {
+  return getStore().deletePrediction(id);
+}
 export async function updatePredictionOutcome(
   id: number,
   outcome: ActualOutcome,

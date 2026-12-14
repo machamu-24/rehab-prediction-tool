@@ -1,6 +1,7 @@
 const {
   app,
   BrowserWindow,
+  ipcMain,
   Menu,
   shell,
   dialog,
@@ -129,7 +130,27 @@ else {
           sandbox: true,
           webSecurity: true,
           session: isolated,
+          preload: path.join(resources, "preload.cjs"),
         },
+      });
+      const notifyFullScreen = fullScreen =>
+        window?.webContents.send("rehab:full-screen-state", fullScreen);
+      window.on("enter-full-screen", () => notifyFullScreen(true));
+      window.on("leave-full-screen", () => notifyFullScreen(false));
+      ipcMain.on("rehab:window-action", (event, action) => {
+        if (
+          !window ||
+          event.sender !== window.webContents ||
+          event.senderFrame !== window.webContents.mainFrame ||
+          !event.senderFrame?.url.startsWith(`${base}/`)
+        ) return;
+
+        if (action === "read-full-screen") {
+          event.reply("rehab:full-screen-state", window.isFullScreen());
+        } else if (window.isFullScreen()) {
+          if (action === "leave-full-screen") window.setFullScreen(false);
+          if (action === "close") window.close();
+        }
       });
       window.webContents.setWindowOpenHandler(({ url }) => {
         openExternal(url);
@@ -207,7 +228,7 @@ else {
             { role: "resetZoom", label: "標準の表示倍率" },
             { role: "zoomIn", label: "拡大" },
             { role: "zoomOut", label: "縮小" },
-            { role: "togglefullscreen", label: "全画面表示" },
+            { role: "togglefullscreen", label: "全画面表示を切り替え" },
           ],
         },
         {

@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import DashboardLayout from "@/components/DashboardLayout";
+import { DesktopWindowControls } from "@/components/DesktopWindowControls";
 import NotFound from "@/pages/NotFound";
 import { Route, Router as WouterRouter, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -39,6 +40,7 @@ function App() {
           <WouterRouter base={basePath}>
             <Router />
           </WouterRouter>
+          <DesktopWindowControls />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
